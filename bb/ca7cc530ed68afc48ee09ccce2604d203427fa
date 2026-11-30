@@ -1,0 +1,29 @@
+components/AlbumPage.tsx
+  s_1aec3378c8c032::t_bc9e8e8b35eeab 225
+app/(header)/gallery/page.css
+  s_1aec3378c8c032::t_01227e0bd17c60 2,4
+components/AlbumList.tsx
+  s_1aec3378c8c032::t_e1155c9f464555 65-67
+  s_1aec3378c8c032::t_fa00272c9b37a8 13-19
+  s_1aec3378c8c032::t_1e00c4eaf4aaa6 35-43
+  s_1aec3378c8c032::t_f5780b6e30f8db 64
+readme.md
+  s_1aec3378c8c032::t_eb31db6e3eaa3b 100-103
+  s_1aec3378c8c032::t_e1155c9f464555 182,197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bbca7cc530ed68afc48ee09ccce2604d203427fa",
+  "prompts": {},
+  "sessions": {
+    "s_1aec3378c8c032": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "274049ae-7f4a-4594-9537-a0828fdc4d5f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
