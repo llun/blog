@@ -92,14 +92,16 @@ Every page carries schema.org JSON-LD built in `libs/structuredData.ts`: `BlogPo
 
 Each album is a markdown file in `contents/galleries/` whose front matter names the album `token` and the `image` base name in `public/gallery/`. Every album needs two images there:
 
-- `<image>.jpg` - 512 x 512 square, shown on the gallery list page
-- `<image>.card.jpg` - 1200 x 630, the album page's social card (`og:image`)
+- `<image>.jpg` - 512 x 512 square, shown on the gallery or birds list. For a bird album (`section: birds`) it is a drawing, also shown at the top of the bird's page
+- `<image>.card.jpg` - 1200 x 630, the album page's social card (`og:image`), always a photo
 
-Keep the source photo's embedded colour profile (often Display P3) when cropping or resizing; dropping it makes the image look darker or washed out. Run `yarn optimize-images` afterwards to generate the `.webp` and `.avif` copies. The token must also be in `ALLOW_TOKEN_IDS` in `libs/config.ts`, or `/api/apple/` refuses it.
+Keep the source photo's embedded colour profile (often Display P3) when cropping or resizing; dropping it makes the image look darker or washed out.
 
-A bird album (`section: birds`) uses a drawing as its `<image>.jpg`, not the photo; its `.card.jpg` stays a photo. To make one, crop the chosen photo square, give it to an image model as the reference with the prompt below, and resize the result to 512 x 512. Compare the drawing with the photo before using it: the model can add scenery or change markings.
+A bird cover is drawn from its photo: crop the chosen photo square, give it to an image model as the reference with the prompt below, and resize the result to the cover size. Compare the drawing with the photo before using it: the model can add scenery or change markings.
 
 > A hand-drawn graphite pencil drawing on plain white paper of the whole scene in the reference photo. Same composition; the bird keeps the same pose, position and size in the frame. The background and the perch are drawn in loose graphite pencil with visible hatching, simplified the way a field sketcher would: leave out clutter, keep the main branches, grass or water. Only the bird is coloured, in coloured pencil, with its real plumage colours and markings kept accurate to the photo. Add nothing that is not in the photo; plain sky stays empty white paper. No text, no signature, no border, no frame.
+
+Run `yarn optimize-images` after adding or replacing a cover to generate its `.webp` and `.avif` copies: the lists serve those first, so a stale copy keeps showing the old picture. The token must also be in `ALLOW_TOKEN_IDS` in `libs/config.ts`, or `/api/apple/` refuses it.
 
 Two kinds of iCloud shared album links work, told apart by the token's shape:
 
@@ -179,7 +181,6 @@ The project has two deployment targets and both are live.
 **2. Vercel** - builds the same repository without `BLOG_EXPORT`, so `output: 'export'` stays off and `app/api/apple` is deployed as a real route handler. This is the only thing Vercel serves that the static site cannot do itself: the exported pages call it cross-origin at `https://next.llun.dev/api/apple/` (`libs/apple/media.ts`) to resolve iCloud shared album asset URLs, and the route restricts callers with the `ALLOW_ORIGINS` and `ALLOW_TOKEN_IDS` lists in `libs/config.ts`. In development the same code calls the local `/api/apple/` route instead. There is no `vercel.json` in the repository, so the Vercel side is configured in its dashboard rather than here.
 
 Architecture:
-
 - S3 buckets for storing all blog contents and images
 - GitHub stores original content
 - GitHub Actions builds and deploys on every push to master
@@ -194,7 +195,6 @@ Architecture:
 ### Required GitHub Secrets and Variables
 
 For the deployment workflow to work, configure these in your repository:
-
 - `NEXT_PUBLIC_MAPBOX_PUBLIC_KEY` (secret) - Mapbox public token, inlined into the site during the build step
 - `AWS_S3_BUCKET` (secret) - S3 bucket name for hosting
 - `AWS_DISTRIBUTION_ID` (secret) - CloudFront distribution ID

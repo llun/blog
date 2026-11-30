@@ -1,5 +1,5 @@
 @layer components {
-  /* two columns even on a phone: in one column the 59 birds took about 30 screens */
+  /* two columns even on a phone: in one column the birds list ran to about 30 screens */
   .gallery-list {
     @apply grid grid-cols-2 gap-3 sm:gap-4 min-[45rem]:grid-cols-3;
   }
