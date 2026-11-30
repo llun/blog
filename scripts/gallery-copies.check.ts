@@ -55,10 +55,18 @@ const command = (...args: string[]) =>
   )
 
 const main = async () => {
+  // A share card gets no copies, so none is reported missing below. A cover
+  // whose name only ends in "card" is not a share card and keeps its copies
+  await picture().jpeg().toFile(path.join(dir, 'cover.card.jpg'))
+  const postcard = path.join(dir, 'postcard.jpg')
+  await picture().jpeg().toFile(postcard)
   assert.deepStrictEqual(await problemsAfter(picture()), [
     'cover.webp is missing',
-    'cover.avif is missing'
+    'cover.avif is missing',
+    'postcard.webp is missing',
+    'postcard.avif is missing'
   ])
+  fs.rmSync(postcard)
   await rewrite()
 
   // The same picture saved again is not a new picture
