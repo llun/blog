@@ -1,8 +1,8 @@
 'use client'
 
-import mapboxgl from 'mapbox-gl'
+import mapboxgl, { Map } from 'mapbox-gl'
 import { useTheme } from 'next-themes'
-import React, { FC, useEffect, useRef } from 'react'
+import React, { FC, useEffect, useRef, useState } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
 
@@ -18,20 +18,30 @@ interface Props {
 const BirdMap: FC<Props> = ({ dataPath }) => {
   const mapEl = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const element = mapEl.current
     if (!element) return
 
     const dark = resolvedTheme === 'dark'
-    const map = new mapboxgl.Map({
-      container: element,
-      style: dark
-        ? 'mapbox://styles/mapbox/dark-v11'
-        : 'mapbox://styles/mapbox/light-v10',
-      center: [10, 50],
-      zoom: 3
-    })
+    let map: Map
+    try {
+      map = new mapboxgl.Map({
+        container: element,
+        style: dark
+          ? 'mapbox://styles/mapbox/dark-v11'
+          : 'mapbox://styles/mapbox/light-v10',
+        center: [10, 50],
+        zoom: 3
+      })
+    } catch (error) {
+      // Mapbox throws without WebGL (some crawlers and link previewers); only
+      // the map goes, not the page.
+      console.warn('Cannot start bird map', error)
+      setFailed(true)
+      return
+    }
     map.on('load', async () => {
       const data = (await (await fetch(dataPath)).json()) as {
         type: 'FeatureCollection'
@@ -58,7 +68,13 @@ const BirdMap: FC<Props> = ({ dataPath }) => {
     return () => map.remove()
   }, [dataPath, resolvedTheme])
 
-  return <div ref={mapEl} className="h-[250px] md:h-[400px]" />
+  if (failed) return null
+  return (
+    <section>
+      <h2 className="album-section-title">Where I saw it</h2>
+      <div ref={mapEl} className="h-[250px] md:h-[400px]" />
+    </section>
+  )
 }
 
 export default BirdMap

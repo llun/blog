@@ -252,10 +252,7 @@ export const albumPage = (section?: string) => {
               </div>
             </div>
             {hasBirdMap(album.name) && (
-              <section>
-                <h2 className="album-section-title">Where I saw it</h2>
-                <BirdMap dataPath={`/birds/${album.name}.json`} />
-              </section>
+              <BirdMap dataPath={`/birds/${album.name}.json`} />
             )}
             <section>
               <h2 className="album-section-title">Photos</h2>
