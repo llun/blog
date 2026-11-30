@@ -1,0 +1,19 @@
+readme.md
+  s_1aec3378c8c032::t_42056aabb0fafa 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "46aa068c8bd89e098d647a7533320c35cdfc9652",
+  "prompts": {},
+  "sessions": {
+    "s_1aec3378c8c032": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "274049ae-7f4a-4594-9537-a0828fdc4d5f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
