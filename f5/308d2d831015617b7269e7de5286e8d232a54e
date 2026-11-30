@@ -1,0 +1,28 @@
+components/BirdMap.tsx
+  s_9a39ca5f7d9cbb::t_beb2fe38f08612 21,28-44
+  s_9a39ca5f7d9cbb::t_5a686d87c2d424 3,5
+  s_9a39ca5f7d9cbb::t_630db84105b83d 71-77
+components/AlbumPage.tsx
+  s_9a39ca5f7d9cbb::t_da8445338601da 255
+components/RideMap.tsx
+  s_9a39ca5f7d9cbb::t_93d28eb552fd1e 139
+  s_9a39ca5f7d9cbb::t_80d10b11699c67 41
+  s_9a39ca5f7d9cbb::t_e7b0c04938f2ca 6
+  s_9a39ca5f7d9cbb::t_e96dce54969e26 63-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f5308d2d831015617b7269e7de5286e8d232a54e",
+  "prompts": {},
+  "sessions": {
+    "s_9a39ca5f7d9cbb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6656b9e4-6025-4d3a-885a-0ba0a09cb303",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
