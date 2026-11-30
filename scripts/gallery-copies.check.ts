@@ -40,6 +40,8 @@ const rewrite = async () => {
 }
 
 const main = async () => {
+  // A share card gets no copies, so none is reported missing below
+  await picture().jpeg().toFile(path.join(dir, 'cover.card.jpg'))
   assert.deepStrictEqual(await problemsAfter(picture()), [
     'cover.webp is missing',
     'cover.avif is missing'
