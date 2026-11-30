@@ -110,6 +110,15 @@ Two kinds of iCloud shared album links work, told apart by the token's shape:
 - Old links, `https://www.icloud.com/sharedalbum/#B2GGPCdxkGnUx1C`: the token is the part after `#`, 14-15 characters. Read through the sharedstreams API in `libs/apple/webstream.ts`.
 - New links, `https://photos.icloud.com/shared/album/0a96jkMunB-gI9iQ-A54WJZKQ/`: the token is the 25-character key in the path. Read through CloudKit in `libs/apple/cloudkit.ts`: `public/records/resolve` exchanges the key for an anonymous 20-minute access token and the album's zone, then `shared/records/query` lists the photos at build time and `shared/records/lookup` returns fresh download URLs (they expire after about an hour) when `/api/apple/` is called. New albums carry no captions.
 
+The viewer's information panel shows each photo's alt text, camera, lens, exposure and date from `contents/galleries-meta/<album>.json` (the ride galleries are `ride-<country>.json`). The deploy never reads this from the photos, so after adding photos run:
+
+1. `yarn gallery:meta exif <album>` - reads the camera fields from each new photo. GPS position is never read or saved.
+2. `yarn gallery:meta sheets <album>` - writes the photos with no alt text as numbered sheets in `.cache/gallery-meta/<album>/`. It stops if step 1 has not run for a photo.
+3. Give a model that can see images `scripts/gallery-alt-prompt.md`, the album name and the photo numbers; it writes `alt-<first>-<last>.json` in that folder.
+4. `yarn gallery:meta alt <album>` - saves that alt text, lists any photo still missing one and exits with 1 while one is.
+
+Each step takes several albums, or `--all`. A photo with no entry keeps the alt "Photo 12" and shows only its date, and a caption written in iCloud wins over the saved alt text.
+
 ## Scripts
 
 The `scripts/` directory contains utility scripts for data processing.
@@ -126,6 +135,7 @@ Run on demand, outside the pipeline:
 - `load-singapore-activities.ts` - Fetches Strava activities from Singapore. Deliberately left out of `yarn ride`; the Singapore rides are historical and only need re-fetching by hand.
 - `merge-gps.ts` - Experimental kd-tree matching of overlapping Netherlands ride tracks. Not wired into any script, writes scratch GeoJSON into `scripts/`, and is run directly when exploring route overlaps.
 - `gallery-copies.ts` - Writes the WebP (quality 82) and AVIF (quality 50) copy of each cover in `public/gallery/` (not the `.card.jpg` share cards) with sharp, via `yarn optimize-images`. With `--check` (`yarn check-gallery`) it writes nothing and fails when a copy is missing or does not match its JPEG. `yarn check-gallery` first runs `gallery-copies.check.ts`, which tries the comparison on pictures it makes itself, so a change that stops it catching stale copies fails too.
+- `gallery-meta.ts` - Saves camera data and alt text for the photo viewer, via `yarn gallery:meta` (see Gallery). `yarn tsx scripts/gallery-meta.check.ts` checks its EXIF reader and alt text rules.
 
 Shared modules:
 

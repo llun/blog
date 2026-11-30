@@ -2,12 +2,32 @@ import { AssetsRequest } from '../../app/api/apple/route'
 import { getCloudKitRecordNames, isCloudKitAlbumToken } from './cloudkit'
 import { Assets, Stream, VideoPosterDerivative } from './webstream'
 
+/**
+ * Alt text and camera data of one photo, saved by scripts/gallery-meta.ts in
+ * contents/galleries-meta. Every field is optional: a screenshot has no camera
+ * and a phone has no lens name.
+ */
+export interface MediaInfo {
+  alt?: string
+  camera?: string
+  lens?: string
+  /** Millimetres; the 35 mm equivalent for a phone */
+  focal?: number
+  aperture?: number
+  /** Seconds as cameras show them: "1/640", or "0.8" for a slow one */
+  shutter?: string
+  iso?: number
+  /** Local time where the photo was taken: "2025-04-18T18:16:29" */
+  taken?: string
+}
+
 export interface Media {
   createdAt: number
   type: 'video' | 'photo'
   width: number
   height: number
   caption: string
+  info?: MediaInfo
   derivatives: {
     [key: string]: {
       checksum: string
@@ -16,6 +36,10 @@ export interface Media {
   }
   guid: string
 }
+
+/** What the photo shows: the owner's own caption, else the saved alt text. */
+export const getDescription = (media: Media) =>
+  media.caption?.trim() || media.info?.alt
 
 export function getMediaList(stream: Stream): Media[] {
   return stream.photos.map((photo) => {

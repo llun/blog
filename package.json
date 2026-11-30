@@ -14,6 +14,7 @@
     "ride:exec": "tsx",
     "ride": "yarn ride:exec scripts/load-netherlands-activities.ts && yarn ride:exec scripts/load-slovenia-activities.ts && yarn ride:exec scripts/simplify-gps.ts && yarn ride:exec scripts/generate-rides-stats.ts",
     "birds:dedupe": "tsx scripts/birds-dedupe.ts",
+    "gallery:meta": "tsx scripts/gallery-meta.ts",
     "check-links": "node scripts/check-links.mjs",
     "images": "tsx scripts/optimize-images.ts",
     "check-structured-data": "node scripts/check-structured-data.mjs",

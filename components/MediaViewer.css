@@ -23,8 +23,16 @@
     border: 1px solid transparent;
   }
 
+  .media-viewer-actions {
+    @apply flex gap-2;
+  }
+
   .media-viewer-button {
     @apply h-10 w-10;
+  }
+
+  .media-viewer-button[aria-pressed='true'] {
+    border-color: #ffffff;
   }
 
   .media-viewer-button svg {
@@ -43,8 +51,45 @@
     outline-offset: 2px;
   }
 
+  /* The photo, with the information panel under it on a phone and beside it
+     from md up */
+  .media-viewer-body {
+    @apply flex min-h-0 flex-1 flex-col md:flex-row;
+  }
+
   .media-viewer-stage {
-    @apply relative flex min-h-0 flex-1 items-stretch px-2 md:px-22;
+    @apply relative flex min-h-0 min-w-0 flex-1 items-stretch px-2 md:px-22;
+  }
+
+  .media-viewer-info {
+    @apply shrink-0 overflow-y-auto px-4 pt-4 pb-2 md:w-80 md:px-6 md:py-2;
+    max-height: 50%;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  @media (width >= 48rem) {
+    .media-viewer-info {
+      max-height: none;
+      border-top: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  }
+
+  .media-viewer-info dl {
+    @apply m-0 grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-1 md:gap-y-4;
+  }
+
+  .media-viewer-info-wide {
+    @apply col-span-2 md:col-span-1;
+  }
+
+  .media-viewer-info dt {
+    @apply font-mono text-xs uppercase tracking-wider;
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .media-viewer-info dd {
+    @apply m-0 text-sm;
   }
 
   .media-viewer-arrow {
