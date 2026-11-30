@@ -95,11 +95,11 @@ Every page carries schema.org JSON-LD built in `libs/structuredData.ts`: `BlogPo
 Each album is a markdown file in `contents/galleries/` whose front matter names the album `token` and the `image` base name in `public/gallery/`. Every album needs two images there:
 
 - `<image>.jpg` - 512 x 512 square, shown on the gallery or birds list. For a bird album (`section: birds`) it is a drawing, also shown at the top of the bird's page
-- `<image>.card.jpg` - 1200 x 630, the album page's social card (`og:image`), always a photo
+- `<image>.card.jpg` - 1200 x 630, the album page's social card (`og:image`). For a bird album it is a drawing too
 
 Keep the source photo's embedded colour profile (often Display P3) when cropping or resizing; dropping it makes the image look darker or washed out.
 
-A bird cover is drawn from its photo: crop the chosen photo square, give it to an image model as the reference with the prompt below, and resize the result to the cover size. Compare the drawing with the photo before using it: the model can add scenery or change markings.
+A bird's cover and card are each drawn from a photo in its album. Pick a photo that shows the whole bird, crop it to the image's shape with the whole bird inside the crop, and give it to an image model as the reference with the prompt below. For the card, add to the end of the prompt: "Output a wide landscape image in the same 1200 × 630 (approximately 1.9:1) aspect ratio as the reference. Preserve the full width of the reference frame, including both edges." Resize the result to the image's size, cropping it to that shape first if the model returns another. Compare the drawing with the photo before using it: the model can add scenery or change markings.
 
 > A hand-drawn graphite pencil drawing on plain white paper of the whole scene in the reference photo. Same composition; the bird keeps the same pose, position and size in the frame. The background and the perch are drawn in loose graphite pencil with visible hatching, simplified the way a field sketcher would: leave out clutter, keep the main branches, grass or water. Only the bird is coloured, in coloured pencil, with its real plumage colours and markings kept accurate to the photo. Add nothing that is not in the photo; plain sky stays empty white paper. No text, no signature, no border, no frame.
 
