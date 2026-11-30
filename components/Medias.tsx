@@ -3,7 +3,7 @@
 import cn from 'classnames'
 import { VideoIcon } from 'lucide-react'
 import React, { FC, useEffect, useRef, useState } from 'react'
-import { Media } from '../libs/apple/media'
+import { Media, getDescription } from '../libs/apple/media'
 
 import { MediaImage, getThumbnailUrl } from './MediaImage'
 import MediaViewer from './MediaViewer'
@@ -21,7 +21,7 @@ interface Props {
 }
 
 const getLabel = (media: Media, index: number) => {
-  const caption = media.caption?.trim()
+  const caption = getDescription(media)
   if (caption) return `Open ${caption}`
   return `Open ${media.type === 'video' ? 'video' : 'photo'} ${index + 1}`
 }
