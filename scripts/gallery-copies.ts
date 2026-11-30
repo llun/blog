@@ -24,10 +24,14 @@ const THUMBNAIL_SIZE = 64
 // JPEG's by more than 3 of 255 on average (a change all over: another picture,
 // a new tint) or by more than 24 in one cell (a change in one place: a
 // touch-up, a shift of a few pixels). The copies in public/gallery differ from
-// their JPEGs by at most 1.5 on average and 12 in a cell.
-// shortcut: a faint change all over (3% brighter) stays under both limits and
-// passes as unchanged; delete the two copies to have them written again, and
-// hash the JPEGs into a manifest if that ever happens for real.
+// their JPEGs by at most 1.5 on average and 12 in a cell. That holds at the
+// sizes the readme sets (512 x 512 and 1200 x 630), where a cell averages
+// many pixels: a matching copy of a picture under about 100 pixels wide can
+// exceed both limits.
+// shortcut: a faint change all over (a couple of percent brighter) stays
+// under both limits and passes as unchanged; delete the two copies to have
+// them written again, and hash the JPEGs into a manifest if that ever happens
+// for real.
 const MAX_MEAN_DIFFERENCE = 3
 const MAX_CELL_DIFFERENCE = 24
 

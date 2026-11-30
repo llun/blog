@@ -86,15 +86,16 @@ const main = async () => {
   assert.strictEqual((await problemsAfter(picture())).length, 2)
   await rewrite()
 
-  // A touch-up in one place, too small to move the average past its limit
+  // A touch-up in one place, too small to move the average past its limit,
+  // and in the last rows so a comparison that stops early misses it
   const retouched = await problemsAfter(
     picture().composite([
       {
         input: {
           create: { width: 24, height: 24, channels: 3, background: '#000' }
         },
-        left: 100,
-        top: 100
+        left: 200,
+        top: 200
       }
     ])
   )
