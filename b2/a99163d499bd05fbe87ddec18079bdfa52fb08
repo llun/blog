@@ -1,0 +1,36 @@
+scripts/gallery-meta.ts
+  s_ba3926a61377ed::t_7877f7fa9337dc 45,51-52,178,195-196,199,205,213-214,221,224-230,265-266,310-311,326-327,371-378
+components/Medias.tsx
+  s_ba3926a61377ed::t_7877f7fa9337dc 6,24
+components/MediaViewer.tsx
+  s_ba3926a61377ed::t_7877f7fa9337dc 20,46,69,71,255
+scripts/gallery-meta.check.ts
+  s_ba3926a61377ed::t_2e3bb6a4926449 5,8-15,20,23-62,64,74-75,77,89,102,108-115,124,127-140,148,152-154,159-161
+contents/galleries-meta/aviodrome.json
+  s_ba3926a61377ed::t_de82ca4af0d652 17
+libs/gallery.ts
+  s_ba3926a61377ed::t_7877f7fa9337dc 142-144,146
+contents/galleries-meta/belgium2022.json
+  s_ba3926a61377ed::t_de82ca4af0d652 37
+readme.md
+  s_ba3926a61377ed::t_7877f7fa9337dc 114,116,118,136
+libs/apple/media.ts
+  s_ba3926a61377ed::t_7877f7fa9337dc 17,40-42
+  s_ba3926a61377ed::t_8d96d560f9378e 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2a99163d499bd05fbe87ddec18079bdfa52fb08",
+  "prompts": {},
+  "sessions": {
+    "s_ba3926a61377ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5b6fb62e-25f2-4678-bdef-01043a682239",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
