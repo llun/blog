@@ -434,6 +434,7 @@ const ViewerMedia: FC<ViewerMediaProps> = ({
           autoPlay
           playsInline
           controlsList="nodownload"
+          aria-label={getAlt(media, index)}
           className="media-viewer-media"
           onError={onError}
         />

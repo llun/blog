@@ -56,6 +56,17 @@ const main = async () => {
     shutter: '0.8'
   })
 
+  // The maker's name is not doubled, and a phone with no maker or model is
+  // still a phone
+  assert.strictEqual(
+    toInfo({ make: 'Canon', model: 'Canon EOS 5D Mark III' }).camera,
+    'Canon EOS 5D Mark III'
+  )
+  assert.deepStrictEqual(
+    toInfo({ lens: 'iPhone 6 back camera 4.15mm f/2.2', focal35: 29 }),
+    { camera: 'iPhone 6', focal: 29 }
+  )
+
   // No EXIF at all, and not a JPEG
   const plain = await sharp({
     create: { width: 8, height: 8, channels: 3, background: '#808080' }

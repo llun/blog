@@ -160,18 +160,25 @@ const parseTiff = (tiff: Buffer): Exif => {
 // A camera not listed shows as "<make> <model>".
 const CameraNames: Record<string, string> = {
   'OM Digital Solutions OM-3': 'OM System OM-3',
-  'OLYMPUS CORPORATION E-M1MarkIII': 'Olympus E-M1 Mark III'
+  'OLYMPUS CORPORATION E-M1MarkIII': 'Olympus E-M1 Mark III',
+  'OLYMPUS IMAGING CORP. E-M5MarkII': 'Olympus E-M5 Mark II'
 }
+
+// Some iPhone photos carry no maker or model, only "iPhone 6 back camera ..."
+const PhoneLens = /^(iP(?:hone|ad)\b.*?) (?:back|front) /
 
 const round = (value: number) => Math.round(value * 10) / 10
 
 /** What the viewer shows for a photo, from its EXIF fields. */
 export const toInfo = (exif: Exif | null): MediaInfo => {
   if (!exif) return {}
-  const { make, model, exposure } = exif
+  const { make, exposure } = exif
+  const model = exif.model ?? exif.lens?.match(PhoneLens)?.[1]
   // shortcut: only Apple counts as a phone, add a maker when one is used
-  const phone = make === 'Apple'
-  const name = [phone ? undefined : make, model].filter(Boolean).join(' ')
+  const phone = make === 'Apple' || PhoneLens.test(exif.lens ?? '')
+  // Canon writes its name in the model too: "Canon EOS 5D Mark III"
+  const hasMake = phone || !make || model?.startsWith(`${make} `)
+  const name = [hasMake ? undefined : make, model].filter(Boolean).join(' ')
   const taken = exif.taken?.match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)$/)
   const info: MediaInfo = {
     camera: CameraNames[name] ?? (name || undefined),
