@@ -17,7 +17,7 @@
     "check-links": "node scripts/check-links.mjs",
     "images": "tsx scripts/optimize-images.ts",
     "check-structured-data": "node scripts/check-structured-data.mjs",
-    "check-gallery": "tsx scripts/gallery-copies.ts --check"
+    "check-gallery": "tsx scripts/gallery-copies.check.ts && tsx scripts/gallery-copies.ts --check"
   },
   "author": "Maythee Anegboonlap <contact@llun.dev>",
   "license": "UNLICENSED",

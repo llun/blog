@@ -125,7 +125,7 @@ Run on demand, outside the pipeline:
 
 - `load-singapore-activities.ts` - Fetches Strava activities from Singapore. Deliberately left out of `yarn ride`; the Singapore rides are historical and only need re-fetching by hand.
 - `merge-gps.ts` - Experimental kd-tree matching of overlapping Netherlands ride tracks. Not wired into any script, writes scratch GeoJSON into `scripts/`, and is run directly when exploring route overlaps.
-- `gallery-copies.ts` - Writes the WebP (quality 82) and AVIF (quality 50) copy of each cover in `public/gallery/` (not the `.card.jpg` share cards) with sharp, via `yarn optimize-images`. With `--check` (`yarn check-gallery`) it writes nothing and fails when a copy is missing or does not match its JPEG.
+- `gallery-copies.ts` - Writes the WebP (quality 82) and AVIF (quality 50) copy of each cover in `public/gallery/` (not the `.card.jpg` share cards) with sharp, via `yarn optimize-images`. With `--check` (`yarn check-gallery`) it writes nothing and fails when a copy is missing or does not match its JPEG. `yarn check-gallery` first runs `gallery-copies.check.ts`, which tries the comparison on pictures it makes itself, so a change that stops it catching stale copies fails too.
 
 Shared modules:
 

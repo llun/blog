@@ -14,19 +14,23 @@ import path from 'path'
 import sharp from 'sharp'
 
 const GALLERY_DIR = path.join(process.cwd(), 'public', 'gallery')
+// A copy is read, written again and read once more in one run; with the
+// cache on, the last read returns the old picture
+sharp.cache(false)
 type Image = ReturnType<typeof sharp>
 const ENCODERS = {
   webp: (image: Image) => image.webp({ quality: 82 }),
   avif: (image: Image) => image.avif({ quality: 50 })
 }
 const THUMBNAIL_SIZE = 64
-// Largest mean difference, of 255, between the greyscale thumbnails of a JPEG
-// and its copy. Copies of the same picture measure up to 1.3, a 3% change in
-// brightness 2.5 and two different pictures 10 or more.
-// shortcut: a smaller edit (a shift of a few pixels on a plain background)
-// passes as unchanged; delete the two copies to have them written again, and
-// hash the JPEGs into a manifest if that ever happens for real.
-const MAX_DIFFERENCE = 2
+// Largest mean difference, of 255, between the colour thumbnails of a JPEG
+// and its copy. Copies of the same picture measure up to 1.5, a 60 degree
+// turn of hue 4 or more and two different pictures 10 or more.
+// shortcut: a smaller edit (a few percent of brightness, a slight tint, a
+// shift of a few pixels on a plain background) passes as unchanged; delete
+// the two copies to have them written again, and hash the JPEGs into a
+// manifest if that ever happens for real.
+const MAX_DIFFERENCE = 3
 
 // Decoded in full and without colour management: shrinking while decoding and
 // converting the embedded profile give each format different pixels (up to 8
@@ -34,7 +38,9 @@ const MAX_DIFFERENCE = 2
 const read = async (file: string) => {
   const { data, info } = await sharp(file, { ignoreIcc: true })
     .autoOrient()
-    .greyscale()
+    // Three channels whatever the file holds, so the thumbnails line up
+    .removeAlpha()
+    .toColourspace('srgb')
     .raw()
     .toBuffer({ resolveWithObject: true })
   return {
@@ -54,7 +60,13 @@ const findProblem = async (
   file: string
 ) => {
   if (!fs.existsSync(file)) return 'is missing'
-  const copy = await read(file)
+  let copy: typeof source
+  try {
+    copy = await read(file)
+  } catch (error) {
+    // A copy cut short by an interrupted write is written again like any other
+    return `cannot be read (${(error as Error).message})`
+  }
   if (copy.width !== source.width || copy.height !== source.height) {
     return `is ${copy.width} x ${copy.height}, its JPEG is ${source.width} x ${source.height}`
   }
@@ -71,25 +83,25 @@ const findProblem = async (
     : null
 }
 
-const main = async () => {
-  const check = process.argv.includes('--check')
+// Lists the copies in `dir` that are missing or do not match their JPEG, and
+// writes them again unless `check` is set
+export const syncCopies = async (dir: string, check: boolean) => {
   const jpegs = fs
-    .readdirSync(GALLERY_DIR)
+    .readdirSync(dir)
     .filter((name) => name.endsWith('.jpg') && !name.endsWith('.card.jpg'))
     .sort()
   const problems: string[] = []
-  let written = 0
   for (const name of jpegs) {
-    const jpeg = path.join(GALLERY_DIR, name)
-    const source = await read(jpeg)
+    const jpeg = path.join(dir, name)
+    const source = await read(jpeg).catch((error: Error) => {
+      throw new Error(`${name} cannot be read (${error.message})`)
+    })
     for (const [extension, encode] of Object.entries(ENCODERS)) {
       const copy = jpeg.replace(/\.jpg$/, `.${extension}`)
       const problem = await findProblem(source, copy)
       if (!problem) continue
-      if (check) {
-        problems.push(`${path.basename(copy)} ${problem}`)
-        continue
-      }
+      problems.push(`${path.basename(copy)} ${problem}`)
+      if (check) continue
       // The profile is kept and the pixels are not converted, as the readme
       // asks for the JPEG itself
       await encode(sharp(jpeg).autoOrient().keepIccProfile()).toFile(copy)
@@ -99,23 +111,30 @@ const main = async () => {
         // would never pass
         throw new Error(`${path.basename(copy)} ${remaining} after writing it`)
       }
-      console.log(`gallery-copies: wrote ${path.basename(copy)} (${problem})`)
-      written++
     }
   }
+  return { images: jpegs.length, problems }
+}
 
-  if (problems.length > 0) {
+const main = async () => {
+  const check = process.argv.includes('--check')
+  const { images, problems } = await syncCopies(GALLERY_DIR, check)
+  if (!check) {
+    for (const problem of problems) console.log(`gallery-copies: ${problem}`)
+    console.log(
+      `gallery-copies: ${problems.length} copies written, ${images * 2 - problems.length} already matched`
+    )
+  } else if (problems.length > 0) {
     console.error(
       `check-gallery: ${problems.length} problem(s) found, run \`yarn optimize-images\` and commit the result`
     )
     for (const problem of problems) console.error(`  ${problem}`)
-    process.exit(1)
+    process.exitCode = 1
+  } else {
+    console.log(
+      `check-gallery: the WebP and AVIF copies of ${images} gallery covers match`
+    )
   }
-  console.log(
-    check
-      ? `check-gallery: the WebP and AVIF copies of ${jpegs.length} gallery covers match`
-      : `gallery-copies: ${written} copies written, ${jpegs.length * 2 - written} already matched`
-  )
 }
 
-main()
+if (process.argv[1]?.endsWith('gallery-copies.ts')) main()
