@@ -10,7 +10,13 @@ const SAFE_IMAGE_FILE = /^[A-Za-z0-9._-]+\.jpg$/i
 interface Props {
   albums: Pick<
     Album,
-    'name' | 'image' | 'description' | 'title' | 'timestamp' | 'scientificName'
+    | 'name'
+    | 'image'
+    | 'description'
+    | 'title'
+    | 'timestamp'
+    | 'scientificName'
+    | 'section'
   >[]
   basePath?: string
   // h3 when the list sits under its own h2, e.g. "More birds"
@@ -26,7 +32,15 @@ const AlbumList = ({
   return (
     <div className="gallery-list">
       {albums.map(
-        ({ name, image, description, title, timestamp, scientificName }) => {
+        ({
+          name,
+          image,
+          description,
+          title,
+          timestamp,
+          scientificName,
+          section
+        }) => {
           if (!isSafeSegment(name) || !SAFE_IMAGE_FILE.test(image)) {
             return null
           }
@@ -47,7 +61,10 @@ const AlbumList = ({
                   width={512}
                   height={512}
                   src={`/gallery/${image}`}
-                  alt={description}
+                  // a bird cover is a drawing, so "… photos" would describe it wrongly
+                  alt={
+                    section === 'birds' ? `Drawing of ${title}` : description
+                  }
                   loading="lazy"
                   decoding="async"
                 />

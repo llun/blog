@@ -222,7 +222,7 @@ export const albumPage = (section?: string) => {
                 src={`/gallery/${album.image}`}
                 width={512}
                 height={512}
-                alt={album.description}
+                alt={`Drawing of ${album.title}`}
               />
               <div className="prose">
                 {album.scientificName && (
