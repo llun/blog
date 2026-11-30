@@ -17,7 +17,7 @@ import React, {
   useState
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Media } from '../libs/apple/media'
+import { Media, getDescription } from '../libs/apple/media'
 import { Video720p } from '../libs/apple/webstream'
 
 import { MediaImage, getLargeUrl, getThumbnailUrl } from './MediaImage'
@@ -43,8 +43,7 @@ interface Props {
 }
 
 const getAlt = (media: Media, index: number) =>
-  media.info?.alt ||
-  media.caption?.trim() ||
+  getDescription(media) ||
   `${media.type === 'video' ? 'Video' : 'Photo'} ${index + 1}`
 
 // The saved time is local to where the photo was taken, so it is formatted
@@ -67,9 +66,9 @@ const getTaken = (media: Media) => {
 
 /** [label, value, spans both columns on a phone]; rows with no value are left out */
 const getInfoRows = (media: Media) => {
-  const { alt, camera, lens, focal, aperture, shutter, iso } = media.info ?? {}
+  const { camera, lens, focal, aperture, shutter, iso } = media.info ?? {}
   const rows: [string, string | undefined, boolean][] = [
-    ['Description', alt, true],
+    ['Description', getDescription(media), true],
     ['Camera', camera, true],
     ['Lens', lens, true],
     ['Focal length', focal ? `${focal} mm` : undefined, false],
@@ -253,7 +252,7 @@ const MediaViewer: FC<Props> = ({
             onClick={() => setIsInfoOpen((value) => !value)}
             aria-label="Information"
             aria-pressed={isInfoOpen}
-            aria-controls="media-viewer-info"
+            aria-controls={isInfoOpen ? 'media-viewer-info' : undefined}
           >
             <InfoIcon aria-hidden="true" />
           </button>

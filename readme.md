@@ -111,11 +111,11 @@ Two kinds of iCloud shared album links work, told apart by the token's shape:
 The viewer's information panel shows each photo's alt text, camera, lens, exposure and date from `contents/galleries-meta/<album>.json` (the ride galleries are `ride-<country>.json`). The deploy never reads this from the photos, so after adding photos run:
 
 1. `yarn gallery:meta exif <album>` - reads the camera fields from each new photo. GPS position is never read or saved.
-2. `yarn gallery:meta sheets <album>` - writes the photos with no alt text as numbered sheets in `.cache/gallery-meta/<album>/`.
+2. `yarn gallery:meta sheets <album>` - writes the photos with no alt text as numbered sheets in `.cache/gallery-meta/<album>/`. It stops if step 1 has not run for a photo.
 3. Give a model that can see images `scripts/gallery-alt-prompt.md`, the album name and the photo numbers; it writes `alt-<first>-<last>.json` in that folder.
-4. `yarn gallery:meta alt <album>` - saves that alt text and lists any photo still missing one.
+4. `yarn gallery:meta alt <album>` - saves that alt text, lists any photo still missing one and exits with 1 while one is.
 
-A photo with no entry keeps the alt "Photo 12" and shows only its date.
+Each step takes several albums, or `--all`. A photo with no entry keeps the alt "Photo 12" and shows only its date, and a caption written in iCloud wins over the saved alt text.
 
 ## Scripts
 
@@ -133,6 +133,7 @@ Run on demand, outside the pipeline:
 - `load-singapore-activities.ts` - Fetches Strava activities from Singapore. Deliberately left out of `yarn ride`; the Singapore rides are historical and only need re-fetching by hand.
 - `merge-gps.ts` - Experimental kd-tree matching of overlapping Netherlands ride tracks. Not wired into any script, writes scratch GeoJSON into `scripts/`, and is run directly when exploring route overlaps.
 - `optimize-images.sh` - Optimizes images for web delivery, via `yarn optimize-images`. Requires ImageMagick 7.
+- `gallery-meta.ts` - Saves camera data and alt text for the photo viewer, via `yarn gallery:meta` (see Gallery). `yarn tsx scripts/gallery-meta.check.ts` checks its EXIF reader and alt text rules.
 
 Shared modules:
 

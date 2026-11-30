@@ -42,13 +42,14 @@ import {
   SINGAPORE_ALBUM_TOKEN,
   SLOVENIA_ALBUM_TOKEN
 } from '../libs/config'
-import { getAlbum, getAllAlbums } from '../libs/gallery'
+import { getAlbum, getAllAlbums, getMediaInfoFile } from '../libs/gallery'
 import { isGooglePhotosToken } from '../libs/google/photos'
 
 const Root = process.cwd()
-const MetaDir = path.join(Root, 'contents', 'galleries-meta')
 const CacheDir = path.join(Root, '.cache', 'gallery-meta')
 
+// The ride pages keep their tokens in app/(header)/tags/ride: a new country
+// needs a line here too
 const Rides: Record<string, string> = {
   'ride-netherlands': NETHERLANDS_ALBUM_TOKEN,
   'ride-singapore': SINGAPORE_ALBUM_TOKEN,
@@ -174,7 +175,7 @@ export const toInfo = (exif: Exif | null): MediaInfo => {
   if (!exif) return {}
   const { make, exposure } = exif
   const model = exif.model ?? exif.lens?.match(PhoneLens)?.[1]
-  // shortcut: only Apple counts as a phone, add a maker when one is used
+  // shortcut: only Apple devices count as phones, add a maker when one is used
   const phone = make === 'Apple' || PhoneLens.test(exif.lens ?? '')
   // Canon writes its name in the model too: "Canon EOS 5D Mark III"
   const hasMake = phone || !make || model?.startsWith(`${make} `)
@@ -191,17 +192,17 @@ export const toInfo = (exif: Exif | null): MediaInfo => {
         ? exif.focal35
         : exif.focal && Math.round(exif.focal),
     aperture: exif.aperture && round(exif.aperture),
-    // Cameras show slow speeds as seconds (0.8) and the rest as a fraction
+    // Cameras show 1/3 s and faster as a fraction and 0.4 s and slower in
+    // seconds
     shutter:
       exposure &&
-      (exposure[0] / exposure[1] >= 0.3
+      (exposure[0] / exposure[1] >= 0.35
         ? String(round(exposure[0] / exposure[1]))
         : `1/${Math.round(exposure[1] / exposure[0])}`),
     iso: exif.iso,
     taken: taken ? `${taken[1]}-${taken[2]}-${taken[3]}T${taken[4]}` : undefined
   }
-  // JSON.stringify drops undefined, this also drops them for comparisons
-  return JSON.parse(JSON.stringify(info))
+  return info
 }
 
 /** Why a model's alt text is not saved, or null when it is fine. */
@@ -209,18 +210,24 @@ export const checkAlt = (alt: unknown): string | null => {
   if (typeof alt !== 'string' || !alt.trim()) return 'empty'
   if (alt.length > MaxAltLength) return `over ${MaxAltLength} characters`
   if (/[\n\r<>]/.test(alt)) return 'line break or markup'
-  if (/^(an? )?(photo|image|picture|close-up photo)\b/i.test(alt.trim()))
+  if (!/[.!?]$/.test(alt.trim())) return 'no full stop'
+  if (/^(an? )?(close-up )?(photo|image|picture|shot) of\b/i.test(alt.trim()))
     return 'starts by saying it is a photo'
   return null
 }
 
 const download = async (url: string, bytes?: number) => {
   for (let attempt = 0; ; attempt++) {
+    // A dropped connection throws; it is retried like a bad status
     const response = await fetch(url, {
       headers: bytes ? { Range: `bytes=0-${bytes - 1}` } : {}
-    })
-    if (response.ok) return Buffer.from(await response.arrayBuffer())
-    if (attempt >= 3) throw new Error(`${response.status} for ${url}`)
+    }).catch((error: Error) => error)
+    if (!(response instanceof Error) && response.ok)
+      return Buffer.from(await response.arrayBuffer())
+    if (attempt >= 3)
+      throw new Error(
+        `${response instanceof Error ? response.message : response.status} for ${url}`
+      )
     await new Promise((resolve) => setTimeout(resolve, 2000 * 2 ** attempt))
   }
 }
@@ -255,7 +262,8 @@ const loadAlbum = async (name: string): Promise<Loaded> => {
     }
   }
   const data = await getAlbum(name)
-  // A partial album would be saved as if the rest had no data
+  // An empty answer is a failed fetch. A short one cannot be told apart from
+  // a smaller album, which is why writeMeta never drops a saved photo.
   if (!data || data.medias.length === 0)
     throw new Error(`Could not fetch ${name}`)
   const { album } = data
@@ -298,11 +306,9 @@ const getUrl = (album: Loaded, media: Media, size: 'small' | 'large') => {
   return (size === 'small' ? first : (second ?? first)).url
 }
 
-const metaFile = (name: string) => path.join(MetaDir, `${name}.json`)
-
 const readMeta = (name: string): Record<string, MediaInfo> =>
-  fs.existsSync(metaFile(name))
-    ? JSON.parse(fs.readFileSync(metaFile(name), 'utf8'))
+  fs.existsSync(getMediaInfoFile(name))
+    ? JSON.parse(fs.readFileSync(getMediaInfoFile(name), 'utf8'))
     : {}
 
 // One photo per line, in the album's order, so a rerun changes few lines.
@@ -317,8 +323,8 @@ const writeMeta = (
   const lines = [...order, ...Object.keys(meta).filter((id) => !known.has(id))]
     .filter((id) => meta[id])
     .map((id) => `  ${JSON.stringify(id)}: ${JSON.stringify(meta[id])}`)
-  fs.mkdirSync(MetaDir, { recursive: true })
-  fs.writeFileSync(metaFile(name), `{\n${lines.join(',\n')}\n}\n`)
+  fs.mkdirSync(path.dirname(getMediaInfoFile(name)), { recursive: true })
+  fs.writeFileSync(getMediaInfoFile(name), `{\n${lines.join(',\n')}\n}\n`)
 }
 
 const exif = async (name: string) => {
@@ -362,6 +368,14 @@ const exif = async (name: string) => {
 const sheets = async (name: string) => {
   const album = await loadAlbum(name)
   const meta = readMeta(name)
+  // `alt` makes the entry of a photo, and `exif` only reads photos with none
+  const unread = album.medias.filter(
+    (media) => media.type === 'photo' && !meta[media.guid]
+  ).length
+  if (unread)
+    throw new Error(
+      `${name}: ${unread} photos have no camera data yet, run exif first`
+    )
   const dir = path.join(CacheDir, name)
   // Numbers start again, so alt files from an earlier run would be wrong
   fs.rmSync(dir, { recursive: true, force: true })

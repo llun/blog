@@ -14,7 +14,7 @@ export interface MediaInfo {
   /** Millimetres; the 35 mm equivalent for a phone */
   focal?: number
   aperture?: number
-  /** Seconds as the camera states them: "1/640" or "2" */
+  /** Seconds as cameras show them: "1/640", or "0.8" for a slow one */
   shutter?: string
   iso?: number
   /** Local time where the photo was taken: "2025-04-18T18:16:29" */
@@ -36,6 +36,10 @@ export interface Media {
   }
   guid: string
 }
+
+/** What the photo shows: the owner's own caption, else the saved alt text. */
+export const getDescription = (media: Media) =>
+  media.caption?.trim() || media.info?.alt
 
 export function getMediaList(stream: Stream): Media[] {
   return stream.photos.map((photo) => {

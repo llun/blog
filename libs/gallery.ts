@@ -139,13 +139,11 @@ const readHiddenPhotos = (name: string): string[] => {
  * Adds the alt text and camera data saved for an album's photos by
  * scripts/gallery-meta.ts. Ride galleries use the name `ride-<country>`.
  */
+export const getMediaInfoFile = (name: string) =>
+  path.join(process.cwd(), 'contents', 'galleries-meta', `${name}.json`)
+
 export const withMediaInfo = (name: string, medias: Media[]): Media[] => {
-  const file = path.join(
-    process.cwd(),
-    'contents',
-    'galleries-meta',
-    `${name}.json`
-  )
+  const file = getMediaInfoFile(name)
   if (!fs.existsSync(file)) return medias
   const infos: Record<string, MediaInfo> = JSON.parse(
     fs.readFileSync(file, 'utf8')
