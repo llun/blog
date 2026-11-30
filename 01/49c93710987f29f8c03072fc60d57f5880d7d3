@@ -1,0 +1,42 @@
+components/Medias.tsx
+  s_ba3926a61377ed::t_fb97302db9027e 24
+scripts/gallery-alt-prompt.md
+  s_ba3926a61377ed::t_077d4143eb5ce6 1-17
+app/(header)/tags/ride/[country]/gallery/page.tsx
+  s_ba3926a61377ed::t_fb97302db9027e 12,47-54
+scripts/gallery-meta.ts
+  s_ba3926a61377ed::t_ce44cb96a6211f 312
+  s_ba3926a61377ed::t_94b7552a87f7ab 1-144,146-186,188-189,191-258,260-300,304-305,307-308,313-333,339-418,422-431,433-448,450-462,464-467,469-481
+  s_ba3926a61377ed::t_d45930fd7c5f60 145,187,190,259,301-303,306,309-311,334-338,419-421,432,449,463,468
+libs/apple/media.ts
+  s_ba3926a61377ed::t_fb97302db9027e 5-23,30
+components/MediaViewer.tsx
+  s_ba3926a61377ed::t_01a50e5ef82e92 4-9,27-28,46,50-83,95,249-269,272-299,302-352,354-355,357-358,360-361,363-366
+libs/gallery.ts
+  s_ba3926a61377ed::t_fb97302db9027e 8,138-157,217-219
+  s_ba3926a61377ed::t_15930e8abfdea6 2
+readme.md
+  s_ba3926a61377ed::t_077d4143eb5ce6 111-119
+components/MediaViewer.css
+  s_ba3926a61377ed::t_01a50e5ef82e92 26-29,34-37,54-59,61-92
+package.json
+  s_ba3926a61377ed::t_678e12e84876e3 17
+scripts/gallery-meta.check.ts
+  s_ba3926a61377ed::t_774cc437ce88c8 1-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0149c93710987f29f8c03072fc60d57f5880d7d3",
+  "prompts": {},
+  "sessions": {
+    "s_ba3926a61377ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5b6fb62e-25f2-4678-bdef-01043a682239",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
