@@ -1,8 +1,11 @@
-// Writes the WebP and AVIF copy of every JPEG in public/gallery. The album
+// Writes the WebP and AVIF copy of every cover in public/gallery. The album
 // lists (components/AlbumList.tsx) serve those copies before the JPEG, so a
 // cover whose JPEG was replaced keeps showing the old picture until its copies
 // are written again. Only copies that are missing or no longer match their
 // JPEG are written, so adding one cover leaves the other files alone.
+//
+// The share cards (*.card.jpg) get no copies: og:image takes the JPEG and no
+// page serves another format.
 //
 // With --check nothing is written and a missing or stale copy fails the run
 // (`yarn check-gallery`, the last step of `yarn export`).
@@ -72,7 +75,7 @@ const main = async () => {
   const check = process.argv.includes('--check')
   const jpegs = fs
     .readdirSync(GALLERY_DIR)
-    .filter((name) => name.endsWith('.jpg'))
+    .filter((name) => name.endsWith('.jpg') && !name.endsWith('.card.jpg'))
     .sort()
   const problems: string[] = []
   let written = 0
@@ -110,7 +113,7 @@ const main = async () => {
   }
   console.log(
     check
-      ? `check-gallery: the WebP and AVIF copies of ${jpegs.length} gallery images match`
+      ? `check-gallery: the WebP and AVIF copies of ${jpegs.length} gallery covers match`
       : `gallery-copies: ${written} copies written, ${jpegs.length * 2 - written} already matched`
   )
 }

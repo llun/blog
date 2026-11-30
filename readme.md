@@ -66,7 +66,7 @@ yarn typecheck
 # Process Strava activities and generate ride statistics
 yarn ride
 
-# Write the WebP and AVIF copies of gallery images that are missing or out of date
+# Write the WebP and AVIF copies of gallery covers that are missing or out of date
 yarn optimize-images
 
 # Resize post, ride and site images (runs before dev, build and export)
@@ -78,7 +78,7 @@ yarn check-links
 # Check the JSON-LD on every exported page (runs after export)
 yarn check-structured-data
 
-# Check each gallery image's WebP and AVIF copy against its JPEG (runs after export)
+# Check each gallery cover's WebP and AVIF copy against its JPEG (runs after export)
 yarn check-gallery
 ```
 
@@ -103,7 +103,7 @@ A bird cover is drawn from its photo: crop the chosen photo square, give it to a
 
 > A hand-drawn graphite pencil drawing on plain white paper of the whole scene in the reference photo. Same composition; the bird keeps the same pose, position and size in the frame. The background and the perch are drawn in loose graphite pencil with visible hatching, simplified the way a field sketcher would: leave out clutter, keep the main branches, grass or water. Only the bird is coloured, in coloured pencil, with its real plumage colours and markings kept accurate to the photo. Add nothing that is not in the photo; plain sky stays empty white paper. No text, no signature, no border, no frame.
 
-Run `yarn optimize-images` after adding or replacing a cover and commit the `.webp` and `.avif` copies it writes: the lists serve those first, so a stale copy keeps showing the old picture. It writes only the copies that are missing or no longer match their JPEG, and `yarn export` fails (`yarn check-gallery`) while one is missing, has another size or colour profile, or shows a different picture. The token must also be in `ALLOW_TOKEN_IDS` in `libs/config.ts`, or `/api/apple/` refuses it.
+Run `yarn optimize-images` after adding or replacing a cover and commit the `.webp` and `.avif` copies it writes: the lists serve those first, so a stale copy keeps showing the old picture. It writes only the copies that are missing or no longer match their JPEG, and `yarn export` fails (`yarn check-gallery`) while one is missing, has another size or colour profile, or shows a different picture. The card has no copies: `og:image` takes the JPEG, so the script skips `*.card.jpg`. The token must also be in `ALLOW_TOKEN_IDS` in `libs/config.ts`, or `/api/apple/` refuses it.
 
 Two kinds of iCloud shared album links work, told apart by the token's shape:
 
@@ -125,7 +125,7 @@ Run on demand, outside the pipeline:
 
 - `load-singapore-activities.ts` - Fetches Strava activities from Singapore. Deliberately left out of `yarn ride`; the Singapore rides are historical and only need re-fetching by hand.
 - `merge-gps.ts` - Experimental kd-tree matching of overlapping Netherlands ride tracks. Not wired into any script, writes scratch GeoJSON into `scripts/`, and is run directly when exploring route overlaps.
-- `gallery-copies.ts` - Writes the WebP (quality 82) and AVIF (quality 50) copy of each JPEG in `public/gallery/` with sharp, via `yarn optimize-images`. With `--check` (`yarn check-gallery`) it writes nothing and fails when a copy is missing or does not match its JPEG.
+- `gallery-copies.ts` - Writes the WebP (quality 82) and AVIF (quality 50) copy of each cover in `public/gallery/` (not the `.card.jpg` share cards) with sharp, via `yarn optimize-images`. With `--check` (`yarn check-gallery`) it writes nothing and fails when a copy is missing or does not match its JPEG.
 
 Shared modules:
 
