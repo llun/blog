@@ -3,7 +3,7 @@
 import cn from 'classnames'
 import mapboxgl, { Map } from 'mapbox-gl'
 import { useTheme } from 'next-themes'
-import React, { FC, useEffect, useRef } from 'react'
+import React, { FC, useEffect, useRef, useState } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
 
@@ -38,6 +38,7 @@ const RideMap: FC<Props> = ({
 }) => {
   const mapEl = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
+  const [failed, setFailed] = useState(false)
 
   const [mobile, tablet, desktop] = zoomLevels
   const [longitude, latitude] = center
@@ -59,14 +60,23 @@ const RideMap: FC<Props> = ({
           return desktop
       }
     }
-    const map = new mapboxgl.Map({
-      container: element,
-      style: resolvedTheme === 'dark' ? DARK_STYLE : LIGHT_STYLE,
-      zoom: zoomLevel(element.offsetHeight),
-      center: [longitude, latitude],
-      minZoom,
-      maxZoom
-    })
+    let map: Map
+    try {
+      map = new mapboxgl.Map({
+        container: element,
+        style: resolvedTheme === 'dark' ? DARK_STYLE : LIGHT_STYLE,
+        zoom: zoomLevel(element.offsetHeight),
+        center: [longitude, latitude],
+        minZoom,
+        maxZoom
+      })
+    } catch (error) {
+      // Mapbox throws without WebGL (some crawlers and link previewers); only
+      // the map goes, not the page.
+      console.warn('Cannot start ride map', error)
+      setFailed(true)
+      return
+    }
     map.on('load', async () => {
       map.addSource('route', {
         type: 'geojson',
@@ -126,6 +136,7 @@ const RideMap: FC<Props> = ({
     resolvedTheme
   ])
 
+  if (failed) return null
   return <div ref={mapEl} className={cn('ride-map', className)} />
 }
 
