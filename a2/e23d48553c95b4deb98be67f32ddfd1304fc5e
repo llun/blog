@@ -1,0 +1,22 @@
+scripts/gallery-copies.check.ts
+  s_8b5f0467171f4d::t_c69ac028512b1a 5,14-16,18,45-55,67,72-85,90,100-102,135-140,144
+  s_8b5f0467171f4d::t_bcd809d585fd62 86-89,91-99,103-107
+scripts/gallery-copies.ts
+  s_8b5f0467171f4d::t_21474ca9214439 23-32,45,49-50,78,80-82,84-86,103-108,150-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2e23d48553c95b4deb98be67f32ddfd1304fc5e",
+  "prompts": {},
+  "sessions": {
+    "s_8b5f0467171f4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0891d850-d2ad-47e5-ad5f-3f829c898928",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
