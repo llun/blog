@@ -1,0 +1,21 @@
+libs/gallery.ts
+  s_ba3926a61377ed::t_2b9d3f3bb1dbd3 138-140
+scripts/gallery-meta.check.ts
+  s_ba3926a61377ed::t_eed389b8be0692 114,116,141,160-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "73c52968d899daff419f86b67a4025fcd8b2874c",
+  "prompts": {},
+  "sessions": {
+    "s_ba3926a61377ed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5b6fb62e-25f2-4678-bdef-01043a682239",
+        "model": "unknown"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
