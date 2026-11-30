@@ -111,8 +111,9 @@ const main = async () => {
     focal: 77,
     aperture: 2.8
   })
-  // A zero in a fraction is no value
+  // A zero on either side of a fraction is no value
   assert.strictEqual(toInfo(readExif(bigEndian([14, 0]))).aperture, undefined)
+  assert.strictEqual(toInfo(readExif(bigEndian([0, 5]))).aperture, undefined)
 
   // The maker's name is not doubled, and a phone with no maker or model is
   // still a phone
@@ -137,7 +138,7 @@ const main = async () => {
   assert.strictEqual(toInfo({ exposure: [2, 5] }).shutter, '0.4')
   assert.strictEqual(toInfo({ exposure: [13, 1] }).shutter, '13')
   // A camera with no clock set writes blanks
-  assert.strictEqual(toInfo({ taken: '    :  :     ' }).taken, undefined)
+  assert.strictEqual(toInfo({ taken: '    :  :     :  :  ' }).taken, undefined)
 
   // No EXIF at all, and not a JPEG
   const plain = await sharp({
@@ -156,6 +157,9 @@ const main = async () => {
   assert.ok(checkAlt(7))
   assert.ok(checkAlt('A photo of a robin.'))
   assert.ok(checkAlt('Image of a robin.'))
+  assert.ok(checkAlt('Picture of a robin.'))
+  assert.ok(checkAlt('Close-up photo of a robin.'))
+  assert.ok(checkAlt('Shot of a robin.'))
   assert.ok(checkAlt('Robin\non a branch.'))
   assert.ok(checkAlt('Robin on a <b>branch</b>.'))
   assert.ok(checkAlt('Robin on a branch'))
