@@ -86,22 +86,6 @@ const main = async () => {
   assert.strictEqual((await problemsAfter(picture())).length, 2)
   await rewrite()
 
-  // A touch-up in one place, too small to move the average past its limit,
-  // and in the last rows so a comparison that stops early misses it
-  const retouched = await problemsAfter(
-    picture().composite([
-      {
-        input: {
-          create: { width: 24, height: 24, channels: 3, background: '#000' }
-        },
-        left: 200,
-        top: 200
-      }
-    ])
-  )
-  assert.strictEqual(retouched.length, 2)
-  assert.match(retouched[0], /differs by [0-2]\.\d of 255 on average/)
-
   // A little brighter all over, too little to stand out in any one cell
   const brighter = await problemsAfter(picture().linear(1.06, 0))
   assert.strictEqual(brighter.length, 2)
@@ -115,6 +99,28 @@ const main = async () => {
     'cover.avif is 256 x 256, its JPEG is 256 x 192'
   ])
   await rewrite()
+
+  // A touch-up in one place, too small to move the average past its limit.
+  // One in the first corner and one in the last of a picture that is not
+  // square: a comparison that skips part of the thumbnail misses one of them
+  for (const [left, top] of [
+    [0, 0],
+    [SIZE - 16, 192 - 16]
+  ]) {
+    const retouched = await problemsAfter(
+      cropped().composite([
+        {
+          input: {
+            create: { width: 16, height: 16, channels: 3, background: '#000' }
+          },
+          left,
+          top
+        }
+      ])
+    )
+    assert.strictEqual(retouched.length, 2)
+    assert.match(retouched[0], /differs by [0-2]\.\d of 255 on average/)
+  }
 
   assert.deepStrictEqual(await problemsAfter(cropped().withIccProfile('p3')), [
     'cover.webp does not have the colour profile of its JPEG',
