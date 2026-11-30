@@ -9,6 +9,7 @@ import PageHead from '../../../../../../components/PageHead'
 import RideNav from '../../../../../../components/RideNav'
 import { getMediaList } from '../../../../../../libs/apple/media'
 import { fetchStream } from '../../../../../../libs/apple/webstream'
+import { withMediaInfo } from '../../../../../../libs/gallery'
 
 import {
   COUNTRIES_DATA,
@@ -43,11 +44,14 @@ const RideGallery = async ({ params }: Props) => {
   const { name, rideStat, galleryToken } = COUNTRIES_DATA[country as COUNTRY]
 
   const stream = await fetchStream(galleryToken)
-  const medias = stream
-    ? getMediaList(stream).sort(
-        (first, second) => second.createdAt - first.createdAt
-      )
-    : []
+  const medias = withMediaInfo(
+    `ride-${country}`,
+    stream
+      ? getMediaList(stream).sort(
+          (first, second) => second.createdAt - first.createdAt
+        )
+      : []
+  )
 
   return (
     <>

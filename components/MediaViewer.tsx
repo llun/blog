@@ -1,7 +1,12 @@
 'use client'
 
 import cn from 'classnames'
-import { ChevronLeftIcon, ChevronRightIcon, XIcon } from 'lucide-react'
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  InfoIcon,
+  XIcon
+} from 'lucide-react'
 import React, {
   CSSProperties,
   FC,
@@ -19,7 +24,8 @@ import { MediaImage, getLargeUrl, getThumbnailUrl } from './MediaImage'
 
 // The full-screen viewer, ported from activities.next's MediasModal: a
 // three-panel track (previous, current, next) that follows a swipe, arrow
-// buttons and keys that wrap around, a counter and a thumbnail strip.
+// buttons and keys that wrap around, a counter and a thumbnail strip. The
+// information button opens a panel about the photo on screen.
 
 // A drag further than this (px) moves to the next photo, shorter snaps back
 const MinSwipeDistance = 50
@@ -37,8 +43,43 @@ interface Props {
 }
 
 const getAlt = (media: Media, index: number) =>
+  media.info?.alt ||
   media.caption?.trim() ||
   `${media.type === 'video' ? 'Video' : 'Photo'} ${index + 1}`
+
+// The saved time is local to where the photo was taken, so it is formatted
+// as if it were UTC to show the same hour to every visitor
+const TakenFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'UTC'
+})
+const DateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+  timeZone: 'UTC'
+})
+
+const getTaken = (media: Media) => {
+  const taken = media.info?.taken && new Date(`${media.info.taken}Z`)
+  if (taken && !Number.isNaN(taken.getTime())) return TakenFormat.format(taken)
+  return media.createdAt ? DateFormat.format(media.createdAt) : undefined
+}
+
+/** [label, value, spans both columns on a phone]; rows with no value are left out */
+const getInfoRows = (media: Media) => {
+  const { alt, camera, lens, focal, aperture, shutter, iso } = media.info ?? {}
+  const rows: [string, string | undefined, boolean][] = [
+    ['Description', alt, true],
+    ['Camera', camera, true],
+    ['Lens', lens, true],
+    ['Focal length', focal ? `${focal} mm` : undefined, false],
+    ['Aperture', aperture ? `f/${aperture}` : undefined, false],
+    ['Shutter', shutter ? `${shutter} s` : undefined, false],
+    ['ISO', iso ? String(iso) : undefined, false],
+    ['Taken', getTaken(media), true]
+  ]
+  return rows.filter((row): row is [string, string, boolean] => !!row[1])
+}
 
 const MediaViewer: FC<Props> = ({
   medias,
@@ -51,6 +92,7 @@ const MediaViewer: FC<Props> = ({
   const [dragOffsetX, setDragOffsetX] = useState(0)
   const [isSwipeAnimating, setIsSwipeAnimating] = useState(false)
   const [pendingDirection, setPendingDirection] = useState<-1 | 0 | 1>(0)
+  const [isInfoOpen, setIsInfoOpen] = useState(false)
   const touchStartX = useRef<number | null>(null)
   const touchEndX = useRef<number | null>(null)
   const isSwipeGesture = useRef(false)
@@ -204,90 +246,124 @@ const MediaViewer: FC<Props> = ({
         <span className="media-viewer-count" aria-live="polite">
           {showNavigation && `${currentIndex + 1} / ${count}`}
         </span>
-        <button
-          ref={closeButtonRef}
-          type="button"
-          className="media-viewer-button"
-          onClick={onClose}
-          aria-label="Close media viewer"
-        >
-          <XIcon aria-hidden="true" />
-        </button>
+        <div className="media-viewer-actions">
+          <button
+            type="button"
+            className="media-viewer-button"
+            onClick={() => setIsInfoOpen((value) => !value)}
+            aria-label="Information"
+            aria-pressed={isInfoOpen}
+            aria-controls="media-viewer-info"
+          >
+            <InfoIcon aria-hidden="true" />
+          </button>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="media-viewer-button"
+            onClick={onClose}
+            aria-label="Close media viewer"
+          >
+            <XIcon aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      <div className="media-viewer-stage">
-        {showNavigation && (
-          <>
-            <button
-              type="button"
-              className="media-viewer-arrow media-viewer-arrow-previous"
-              onClick={(e) => {
-                e.stopPropagation()
-                handlePrevious()
-              }}
-              aria-label="Previous media"
-            >
-              <ChevronLeftIcon aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="media-viewer-arrow media-viewer-arrow-next"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleNext()
-              }}
-              aria-label="Next media"
-            >
-              <ChevronRightIcon aria-hidden="true" />
-            </button>
-          </>
-        )}
+      <div className="media-viewer-body">
+        <div className="media-viewer-stage">
+          {showNavigation && (
+            <>
+              <button
+                type="button"
+                className="media-viewer-arrow media-viewer-arrow-previous"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handlePrevious()
+                }}
+                aria-label="Previous media"
+              >
+                <ChevronLeftIcon aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="media-viewer-arrow media-viewer-arrow-next"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  handleNext()
+                }}
+                aria-label="Next media"
+              >
+                <ChevronRightIcon aria-hidden="true" />
+              </button>
+            </>
+          )}
 
-        <div
-          ref={trackRef}
-          className="media-viewer-viewport"
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
-          onTouchCancel={handleTouchCancel}
-        >
           <div
-            className={cn('media-viewer-track', {
-              'media-viewer-track-single': !showNavigation
-            })}
-            style={
-              showNavigation
-                ? {
-                    transform: `translateX(calc(-100% / 3 + ${dragOffsetX}px))`,
-                    transition: isSwipeAnimating
-                      ? `transform ${SwipeDuration}ms ease-out`
-                      : 'none'
-                  }
-                : undefined
-            }
-            onTransitionEnd={handleTransitionEnd}
+            ref={trackRef}
+            className="media-viewer-viewport"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchCancel}
           >
-            {panels.map((index, panel) => {
-              const media = medias[index]
-              const isCurrent = panel === (showNavigation ? 1 : 0)
-              return (
-                <div
-                  // A two-photo album shows the same photo on both sides
-                  key={`${media.guid}-${panel}`}
-                  className="media-viewer-panel"
-                  aria-hidden={!isCurrent}
-                >
-                  <ViewerMedia
-                    media={media}
-                    index={index}
-                    isCurrent={isCurrent}
-                    onError={() => refresh(index)}
-                  />
-                </div>
-              )
-            })}
+            <div
+              className={cn('media-viewer-track', {
+                'media-viewer-track-single': !showNavigation
+              })}
+              style={
+                showNavigation
+                  ? {
+                      transform: `translateX(calc(-100% / 3 + ${dragOffsetX}px))`,
+                      transition: isSwipeAnimating
+                        ? `transform ${SwipeDuration}ms ease-out`
+                        : 'none'
+                    }
+                  : undefined
+              }
+              onTransitionEnd={handleTransitionEnd}
+            >
+              {panels.map((index, panel) => {
+                const media = medias[index]
+                const isCurrent = panel === (showNavigation ? 1 : 0)
+                return (
+                  <div
+                    // A two-photo album shows the same photo on both sides
+                    key={`${media.guid}-${panel}`}
+                    className="media-viewer-panel"
+                    aria-hidden={!isCurrent}
+                  >
+                    <ViewerMedia
+                      media={media}
+                      index={index}
+                      isCurrent={isCurrent}
+                      onError={() => refresh(index)}
+                    />
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
+        {isInfoOpen && (
+          <aside
+            id="media-viewer-info"
+            className="media-viewer-info"
+            aria-label="Information"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <dl>
+              {getInfoRows(medias[currentIndex]).map(([label, value, wide]) => (
+                <div
+                  key={label}
+                  className={cn({ 'media-viewer-info-wide': wide })}
+                >
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </aside>
+        )}
       </div>
 
       {showNavigation && (

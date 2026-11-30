@@ -21,7 +21,7 @@ interface Props {
 }
 
 const getLabel = (media: Media, index: number) => {
-  const caption = media.caption?.trim()
+  const caption = media.info?.alt || media.caption?.trim()
   if (caption) return `Open ${caption}`
   return `Open ${media.type === 'video' ? 'video' : 'photo'} ${index + 1}`
 }

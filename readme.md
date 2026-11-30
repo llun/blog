@@ -108,6 +108,15 @@ Two kinds of iCloud shared album links work, told apart by the token's shape:
 - Old links, `https://www.icloud.com/sharedalbum/#B2GGPCdxkGnUx1C`: the token is the part after `#`, 14-15 characters. Read through the sharedstreams API in `libs/apple/webstream.ts`.
 - New links, `https://photos.icloud.com/shared/album/0a96jkMunB-gI9iQ-A54WJZKQ/`: the token is the 25-character key in the path. Read through CloudKit in `libs/apple/cloudkit.ts`: `public/records/resolve` exchanges the key for an anonymous 20-minute access token and the album's zone, then `shared/records/query` lists the photos at build time and `shared/records/lookup` returns fresh download URLs (they expire after about an hour) when `/api/apple/` is called. New albums carry no captions.
 
+The viewer's information panel shows each photo's alt text, camera, lens, exposure and date from `contents/galleries-meta/<album>.json` (the ride galleries are `ride-<country>.json`). The deploy never reads this from the photos, so after adding photos run:
+
+1. `yarn gallery:meta exif <album>` - reads the camera fields from each new photo. GPS position is never read or saved.
+2. `yarn gallery:meta sheets <album>` - writes the photos with no alt text as numbered sheets in `.cache/gallery-meta/<album>/`.
+3. Give a model that can see images `scripts/gallery-alt-prompt.md`, the album name and the photo numbers; it writes `alt-<first>-<last>.json` in that folder.
+4. `yarn gallery:meta alt <album>` - saves that alt text and lists any photo still missing one.
+
+A photo with no entry keeps the alt "Photo 12" and shows only its date.
+
 ## Scripts
 
 The `scripts/` directory contains utility scripts for data processing.

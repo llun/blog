@@ -1,11 +1,11 @@
 import fs from 'fs'
-import { memoize } from 'lodash'
+import memoize from 'lodash/memoize.js'
 import { DateTime } from 'luxon'
 import path from 'path'
 import yaml from 'yaml'
 
 import { fetchCloudKitAlbum, isCloudKitAlbumToken } from './apple/cloudkit'
-import { Media, getMediaList } from './apple/media'
+import { Media, MediaInfo, getMediaList } from './apple/media'
 import { fetchStream } from './apple/webstream'
 import { Config, getConfig } from './blog'
 import { BLOG_OFFLINE } from './config'
@@ -135,6 +135,26 @@ const readHiddenPhotos = (name: string): string[] => {
   return Array.isArray(list.hidden) ? list.hidden : []
 }
 
+/**
+ * Adds the alt text and camera data saved for an album's photos by
+ * scripts/gallery-meta.ts. Ride galleries use the name `ride-<country>`.
+ */
+export const withMediaInfo = (name: string, medias: Media[]): Media[] => {
+  const file = path.join(
+    process.cwd(),
+    'contents',
+    'galleries-meta',
+    `${name}.json`
+  )
+  if (!fs.existsSync(file)) return medias
+  const infos: Record<string, MediaInfo> = JSON.parse(
+    fs.readFileSync(file, 'utf8')
+  )
+  return medias.map((media) =>
+    infos[media.guid] ? { ...media, info: infos[media.guid] } : media
+  )
+}
+
 export interface AlbumMedias {
   album: Album
   medias: Media[]
@@ -194,7 +214,9 @@ const loadAlbum = async (name: string): Promise<AlbumMedias | null> => {
 }
 
 export const getAlbum = memoize((name: string): Promise<AlbumMedias | null> => {
-  const promise = loadAlbum(name)
+  const promise = loadAlbum(name).then(
+    (data) => data && { ...data, medias: withMediaInfo(name, data.medias) }
+  )
   promise.catch(() => {
     getAlbum.cache.delete(name)
   })
