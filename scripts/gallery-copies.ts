@@ -20,14 +20,16 @@ const ENCODERS = {
   avif: (image: Image) => image.avif({ quality: 50 })
 }
 const THUMBNAIL_SIZE = 64
-// Largest mean difference, of 255, between the colour thumbnails of a JPEG
-// and its copy. Copies of the same picture measure up to 1.5, a 60 degree
-// turn of hue 4 or more and two different pictures 10 or more.
-// shortcut: a smaller edit (a few percent of brightness, a slight tint, a
-// shift of a few pixels on a plain background) passes as unchanged; delete
-// the two copies to have them written again, and hash the JPEGs into a
-// manifest if that ever happens for real.
-const MAX_DIFFERENCE = 3
+// A copy shows another picture when its colour thumbnail differs from the
+// JPEG's by more than 3 of 255 on average (a change all over: another picture,
+// a new tint) or by more than 24 in one cell (a change in one place: a
+// touch-up, a shift of a few pixels). The copies in public/gallery differ from
+// their JPEGs by at most 1.5 on average and 12 in a cell.
+// shortcut: a faint change all over (3% brighter) stays under both limits and
+// passes as unchanged; delete the two copies to have them written again, and
+// hash the JPEGs into a manifest if that ever happens for real.
+const MAX_MEAN_DIFFERENCE = 3
+const MAX_CELL_DIFFERENCE = 24
 
 // Decoded in full and without colour management: shrinking while decoding and
 // converting the embedded profile give each format different pixels (up to 8
@@ -40,10 +42,12 @@ const read = async (file: string) => {
     .toColourspace('srgb')
     .raw()
     .toBuffer({ resolveWithObject: true })
+  const { icc, space } = await sharp(file).metadata()
   return {
     width: info.width,
     height: info.height,
-    profile: (await sharp(file).metadata()).icc?.toString('base64'),
+    space,
+    profile: icc?.toString('base64'),
     thumbnail: await sharp(data, { raw: info })
       .resize(THUMBNAIL_SIZE, THUMBNAIL_SIZE, { fit: 'fill' })
       .raw()
@@ -71,12 +75,15 @@ const findProblem = async (
     return 'does not have the colour profile of its JPEG'
   }
   let total = 0
+  let largest = 0
   for (let i = 0; i < source.thumbnail.length; i++) {
-    total += Math.abs(source.thumbnail[i] - copy.thumbnail[i])
+    const difference = Math.abs(source.thumbnail[i] - copy.thumbnail[i])
+    total += difference
+    largest = Math.max(largest, difference)
   }
-  const difference = total / source.thumbnail.length
-  return difference > MAX_DIFFERENCE
-    ? `shows a different picture from its JPEG (mean difference ${difference.toFixed(1)} of 255)`
+  const mean = total / source.thumbnail.length
+  return mean > MAX_MEAN_DIFFERENCE || largest > MAX_CELL_DIFFERENCE
+    ? `shows a different picture from its JPEG (differs by ${mean.toFixed(1)} of 255 on average, ${largest} at most)`
     : null
 }
 
@@ -93,6 +100,12 @@ export const syncCopies = async (dir: string, check: boolean) => {
     const source = await read(jpeg).catch((error: Error) => {
       throw new Error(`${name} cannot be read (${error.message})`)
     })
+    if (source.space === 'cmyk') {
+      // sharp writes the copies as sRGB, so no copy could keep its profile
+      throw new Error(
+        `${name} is a CMYK JPEG: save it as RGB, which browsers and its copies need`
+      )
+    }
     for (const [extension, encode] of Object.entries(ENCODERS)) {
       const copy = jpeg.replace(/\.jpg$/, `.${extension}`)
       const problem = await findProblem(source, copy)
@@ -134,4 +147,9 @@ const main = async () => {
   }
 }
 
-if (process.argv[1]?.endsWith('gallery-copies.ts')) main()
+if (process.argv[1]?.endsWith('gallery-copies.ts')) {
+  main().catch((error: Error) => {
+    console.error(`gallery-copies: ${error.message}`)
+    process.exitCode = 1
+  })
+}
