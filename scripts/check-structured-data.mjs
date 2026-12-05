@@ -2,8 +2,9 @@
 // Checks the JSON-LD on every exported page: it must parse, use the
 // schema.org context, carry a BreadcrumbList, and give each page type the
 // node it needs (BlogPosting on posts, WebSite and Person on the home page,
-// CollectionPage or ImageGallery on lists and albums). Property names and
-// value types are checked at type-check time through schema-dts
+// CollectionPage or ImageGallery on lists and albums). An image of this site
+// that a node names must be a file in the export. Property names and value
+// types are checked at type-check time through schema-dts
 // (libs/structuredData.ts).
 //
 // Usage: node scripts/check-structured-data.mjs [outDir]
@@ -11,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const outDir = path.resolve(process.argv[2] ?? 'out')
+const SITE_ORIGINS = ['https://www.llun.me', 'https://llun.me']
 
 const walk = (dir) =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -37,6 +39,27 @@ const REQUIRED = {
   ImageGallery: ['name', 'description', 'url']
 }
 
+// The images a node names: each a plain URL or an ImageObject
+const imageUrls = (node) =>
+  [node.image, node.primaryImageOfPage]
+    .flat()
+    .flatMap((image) =>
+      typeof image === 'string' ? [image] : [image?.url, image?.contentUrl]
+    )
+    .filter(Boolean)
+
+// False for an image on another host, which is not ours to check
+const isMissing = (image) => {
+  const url = new URL(image, SITE_ORIGINS[0])
+  if (!SITE_ORIGINS.includes(url.origin)) return false
+  const target = path.join(outDir, decodeURIComponent(url.pathname))
+  return !(
+    target.startsWith(outDir) &&
+    fs.existsSync(target) &&
+    fs.statSync(target).isFile()
+  )
+}
+
 const expectedTypes = (pagePath) => {
   if (pagePath === '/') return ['WebSite', 'Person']
   if (/^\/posts\/.+/.test(pagePath)) return ['BlogPosting']
@@ -44,6 +67,7 @@ const expectedTypes = (pagePath) => {
 }
 
 const problems = []
+let images = 0
 const pages = walk(outDir).filter(
   (file) =>
     file.endsWith('index.html') &&
@@ -99,12 +123,30 @@ for (const file of pages) {
         problems.push(`${pagePath}: ${node['@type']} has no ${property}`)
       }
     }
+    for (const image of new Set(imageUrls(node))) {
+      images++
+      try {
+        if (isMissing(image)) {
+          problems.push(
+            `${pagePath}: ${node['@type']} image ${image} is not in the export`
+          )
+        }
+      } catch {
+        problems.push(`${pagePath}: ${node['@type']} image ${image} is invalid`)
+      }
+    }
   }
 }
+
+// Posts and the home page always name an image, so none at all means the
+// JSON-LD changed shape and the image check has gone blind
+if (images === 0) problems.push('no image found in any JSON-LD')
 
 if (problems.length > 0) {
   console.error(`check-structured-data: ${problems.length} problem(s) found`)
   for (const problem of problems) console.error(`  ${problem}`)
   process.exit(1)
 }
-console.log(`check-structured-data: JSON-LD on ${pages.length} pages is fine`)
+console.log(
+  `check-structured-data: JSON-LD on ${pages.length} pages and its ${images} images are fine`
+)
