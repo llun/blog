@@ -36,13 +36,18 @@ const check = (image, primaryImageOfPage) => {
   )
   return { status, output: stdout + stderr }
 }
-const imageObject = (url) => ({ '@type': 'ImageObject', url, contentUrl: url })
+const imageObject = (url, contentUrl = url) => ({
+  '@type': 'ImageObject',
+  url,
+  contentUrl
+})
 
 try {
   fs.writeFileSync(path.join(out, 'logo.png'), '')
   const here = `${site}/logo.png`
   const gone = `${site}/missing.png`
   assert.equal(check(here).status, 0)
+  assert.equal(check('/logo.png').status, 0)
   assert.equal(check(here, imageObject(here)).status, 0)
   // An image on another host is not ours to check
   assert.equal(check('https://example.com/missing.png').status, 0)
@@ -56,16 +61,36 @@ try {
     missing.output
   )
 
+  // An ImageObject is reported once, and looked up by each of its two URLs
   const primary = check(here, imageObject(gone))
   assert.equal(primary.status, 1)
   assert.ok(
-    primary.output.includes(`/: WebSite image ${gone} is not in the export`),
+    primary.output.includes(
+      `1 problem(s) found\n  /: WebSite image ${gone} is not in the export\n`
+    ),
     primary.output
   )
+  assert.equal(check(here, imageObject(gone, here)).status, 1)
+  assert.equal(check(here, imageObject(here, gone)).status, 1)
+
+  // A list of images, the site's other origin, and a folder in place of a file
+  const list = check([here, gone])
+  assert.ok(
+    list.output.includes(`/: Person image ${gone} is not in the export`),
+    list.output
+  )
+  assert.equal(check('https://llun.me/missing.png').status, 1)
+  assert.equal(check(`${site}/`).status, 1)
 
   const malformed = check(`${site}/100%.png`)
   assert.equal(malformed.status, 1)
   assert.ok(malformed.output.includes('is invalid'), malformed.output)
+
+  const blind = check()
+  assert.ok(
+    blind.output.includes('no image found in any JSON-LD'),
+    blind.output
+  )
 } finally {
   fs.rmSync(out, { recursive: true })
 }

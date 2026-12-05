@@ -43,9 +43,19 @@ try {
     missing.output
   )
 
-  // Each tag is read by itself
-  assert.equal(share('/card.jpg', '/missing.jpg').status, 1)
-  assert.equal(share('/missing.jpg', '/card.jpg').status, 1)
+  // Each tag is read by itself, whatever its quotes and attribute order
+  for (const one of [
+    share('/card.jpg', '/missing.jpg'),
+    share('/missing.jpg', '/card.jpg'),
+    run("<meta content='/missing.jpg' property='og:image'>")
+  ]) {
+    assert.ok(
+      one.output.includes('/index.html: missing share image /missing.jpg'),
+      one.output
+    )
+  }
+  // The site's other origin
+  assert.equal(share('https://llun.me/missing.jpg').status, 1)
 
   const malformed = share('https://www.llun.me/100%.jpg')
   assert.equal(malformed.status, 1)
