@@ -109,7 +109,12 @@ const toSitePath = (url, page) => {
     // A bare domain such as "cursor.com" resolves under our own origin
     return null
   }
-  return { pathname: decodeURIComponent(resolved.pathname) }
+  try {
+    return { pathname: decodeURIComponent(resolved.pathname) }
+  } catch {
+    // A stray "%" parses as a URL but cannot be decoded
+    return { invalid: true }
+  }
 }
 
 const exists = (pathname) => {

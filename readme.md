@@ -72,7 +72,7 @@ yarn optimize-images
 # Resize post, ride and site images (runs before dev, build and export)
 yarn images
 
-# Check out/ for internal links that 404 and share images (og:image) that are missing (runs after export)
+# Check out/ for internal links that 404 and share images (og:image, twitter:image) that are missing (runs after export)
 yarn check-links
 
 # Check the JSON-LD on every exported page and that its images are in out/ (runs after export)
