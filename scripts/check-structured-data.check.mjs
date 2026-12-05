@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Self-check for the JSON-LD image check: runs check-structured-data.mjs on a
-// one-page export written here. First step of `yarn check-structured-data`.
+// Self-check for the JSON-LD image check: runs check-structured-data.mjs on an
+// export written here, with a home page and one album page. First step of
+// `yarn check-structured-data`.
 import assert from 'node:assert'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -14,27 +15,49 @@ const script = fileURLToPath(
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check-structured-data-'))
 const site = 'https://www.llun.me'
 
-// A home page whose Person has this image, and whose WebSite may name a
-// primaryImageOfPage
-const check = (image, primaryImageOfPage) => {
-  const graph = [
-    { '@type': 'WebSite', name: 'Site', url: site, primaryImageOfPage },
-    { '@type': 'Person', name: 'Me', url: site, image, sameAs: [site] },
-    { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem' }] }
-  ]
-  fs.writeFileSync(
-    path.join(out, 'index.html'),
-    `<script type="application/ld+json">${JSON.stringify({
-      '@context': 'https://schema.org',
-      '@graph': graph
-    })}</script>`
-  )
+const run = () => {
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
     [script, out],
     { encoding: 'utf8' }
   )
   return { status, output: stdout + stderr }
+}
+
+const write = (file, graph) => {
+  fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true })
+  fs.writeFileSync(
+    path.join(out, file),
+    `<script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        ...graph,
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [{ '@type': 'ListItem' }]
+        }
+      ]
+    })}</script>`
+  )
+}
+
+// A home page whose Person has this image, and an album page that may name a
+// primaryImageOfPage
+const check = (image, primaryImageOfPage) => {
+  write('index.html', [
+    { '@type': 'WebSite', name: 'Site', url: site },
+    { '@type': 'Person', name: 'Me', url: site, image, sameAs: [site] }
+  ])
+  write('birds/robin/index.html', [
+    {
+      '@type': 'ImageGallery',
+      name: 'Robin',
+      description: 'Photos',
+      url: `${site}/birds/robin/`,
+      primaryImageOfPage
+    }
+  ])
+  return run()
 }
 const imageObject = (url, contentUrl = url) => ({
   '@type': 'ImageObject',
@@ -66,7 +89,7 @@ try {
   assert.equal(primary.status, 1)
   assert.ok(
     primary.output.includes(
-      `1 problem(s) found\n  /: WebSite image ${gone} is not in the export\n`
+      `1 problem(s) found\n  /birds/robin: ImageGallery image ${gone} is not in the export\n`
     ),
     primary.output
   )
@@ -86,9 +109,15 @@ try {
   assert.equal(malformed.status, 1)
   assert.ok(malformed.output.includes('is invalid'), malformed.output)
 
-  const blind = check()
+  // No image anywhere: only the album page is left, and it need not name one
+  check()
+  fs.rmSync(path.join(out, 'index.html'))
+  const blind = run()
+  assert.equal(blind.status, 1)
   assert.ok(
-    blind.output.includes('no image found in any JSON-LD'),
+    blind.output.includes(
+      '1 problem(s) found\n  no image found in any JSON-LD\n'
+    ),
     blind.output
   )
 } finally {

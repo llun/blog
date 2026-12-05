@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Self-check for the share image check: runs check-links.mjs on a one-page
-// export written here. First step of `yarn check-links`.
+// Self-check for the share image check: runs check-links.mjs on an export
+// written here, with one album page. First step of `yarn check-links`.
 import assert from 'node:assert'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -10,9 +10,11 @@ import { fileURLToPath } from 'node:url'
 
 const script = fileURLToPath(new URL('check-links.mjs', import.meta.url))
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'check-links-'))
+const page = path.join(out, 'birds', 'robin', 'index.html')
+fs.mkdirSync(path.dirname(page), { recursive: true })
 
 const run = (html) => {
-  fs.writeFileSync(path.join(out, 'index.html'), html)
+  fs.writeFileSync(page, html)
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
     [script, out],
@@ -23,6 +25,8 @@ const run = (html) => {
 const share = (image, twitter = image) =>
   run(
     `<meta property="og:image" content="${image}"/>` +
+      // Not a share image: only the tag named exactly og:image is one
+      '<meta property="og:image:width" content="1200"/>' +
       `<meta name="twitter:image" content="${twitter}"/>`
   )
 
@@ -38,7 +42,7 @@ try {
   assert.ok(
     missing.output.includes(
       '1 problem(s) found\n' +
-        '  /index.html: missing share image https://www.llun.me/missing.jpg\n'
+        '  /birds/robin/index.html: missing share image https://www.llun.me/missing.jpg\n'
     ),
     missing.output
   )
@@ -50,7 +54,9 @@ try {
     run("<meta content='/missing.jpg' property='og:image'>")
   ]) {
     assert.ok(
-      one.output.includes('/index.html: missing share image /missing.jpg'),
+      one.output.includes(
+        '/birds/robin/index.html: missing share image /missing.jpg'
+      ),
       one.output
     )
   }
@@ -61,7 +67,7 @@ try {
   assert.equal(malformed.status, 1)
   assert.ok(
     malformed.output.includes(
-      '/index.html: invalid URL https://www.llun.me/100%.jpg'
+      '/birds/robin/index.html: invalid URL https://www.llun.me/100%.jpg'
     ),
     malformed.output
   )
