@@ -2,6 +2,8 @@
 // Fails the export when a page in out/ links to an internal URL that the
 // static site cannot serve (it would 404 on S3), or links to a page without
 // the trailing slash (S3 answers those with a redirect instead of the page).
+// The share image (og:image, twitter:image) is checked the same way: a missing
+// one breaks link previews while the page itself looks fine.
 //
 // Usage: node scripts/check-links.mjs [outDir]
 import fs from 'node:fs'
@@ -54,6 +56,8 @@ const withoutScripts = (html) => {
 }
 
 const ATTRIBUTE = /\s(href|src|srcset|poster)\s*=\s*("([^"]*)"|'([^']*)')/gi
+const SHARE_IMAGE = /\s(property|name)\s*=\s*["'](og|twitter):image["']/i
+const CONTENT = /\scontent\s*=\s*("([^"]*)"|'([^']*)')/i
 
 const extractUrls = (html) => {
   const markup = withoutScripts(html)
@@ -78,6 +82,12 @@ const extractUrls = (html) => {
       }
     }
   }
+  for (const tag of markup.match(/<meta\b[^>]*>/gi) ?? []) {
+    if (!SHARE_IMAGE.test(tag)) continue
+    const content = CONTENT.exec(tag)
+    const url = decodeEntities(content?.[2] ?? content?.[3] ?? '').trim()
+    if (url) urls.push({ url, isPageLink: false, isShareImage: true })
+  }
   return urls
 }
 
@@ -99,7 +109,12 @@ const toSitePath = (url, page) => {
     // A bare domain such as "cursor.com" resolves under our own origin
     return null
   }
-  return { pathname: decodeURIComponent(resolved.pathname) }
+  try {
+    return { pathname: decodeURIComponent(resolved.pathname) }
+  } catch {
+    // A stray "%" parses as a URL but cannot be decoded
+    return { invalid: true }
+  }
 }
 
 const exists = (pathname) => {
@@ -125,10 +140,12 @@ if (!fs.existsSync(outDir)) {
 const pages = walk(outDir).filter((file) => file.endsWith('.html'))
 const problems = []
 let checked = 0
+let shareImages = 0
 for (const page of pages) {
   const html = fs.readFileSync(page, 'utf8')
   const pageName = '/' + path.relative(outDir, page).split(path.sep).join('/')
-  for (const { url, isPageLink } of extractUrls(html)) {
+  for (const { url, isPageLink, isShareImage } of extractUrls(html)) {
+    if (isShareImage) shareImages++
     const target = toSitePath(url, page)
     if (!target) continue
     checked++
@@ -139,7 +156,9 @@ for (const page of pages) {
     const { pathname } = target
     if (ALLOWED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) continue
     if (!exists(pathname)) {
-      problems.push(`${pageName}: broken link ${url}`)
+      problems.push(
+        `${pageName}: ${isShareImage ? 'missing share image' : 'broken link'} ${url}`
+      )
     } else if (isPageLink && isPage(pathname)) {
       problems.push(
         `${pageName}: ${url} is missing its trailing slash (redirects)`
@@ -148,11 +167,17 @@ for (const page of pages) {
   }
 }
 
-if (problems.length > 0) {
-  console.error(`check-links: ${problems.length} problem(s) found`)
-  for (const problem of [...new Set(problems)]) console.error(`  ${problem}`)
+// Every page but the error pages carries an og:image, so none at all means
+// the meta tags changed shape and the share image check has gone blind
+if (shareImages === 0) problems.push('no og:image or twitter:image tag found')
+
+// og:image and twitter:image name the same file, so count a problem once
+const unique = [...new Set(problems)]
+if (unique.length > 0) {
+  console.error(`check-links: ${unique.length} problem(s) found`)
+  for (const problem of unique) console.error(`  ${problem}`)
   process.exit(1)
 }
 console.log(
-  `check-links: ${checked} internal links in ${pages.length} pages are fine`
+  `check-links: ${checked} internal links and share images in ${pages.length} pages are fine`
 )
