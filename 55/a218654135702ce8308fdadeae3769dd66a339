@@ -1,0 +1,28 @@
+readme.md
+  s_75a68c0918e106::t_4fc0d5fc77a924 75
+scripts/check-structured-data.check.mjs
+  s_75a68c0918e106::t_2f5c842372f858 1-72
+scripts/check-links.check.mjs
+  s_75a68c0918e106::t_249627d7d9995e 23,26,45-48
+  s_75a68c0918e106::t_4fc0d5fc77a924 1-22,24-25,27-44,49-65
+package.json
+  s_75a68c0918e106::t_4fc0d5fc77a924 18,20
+scripts/check-links.mjs
+  s_75a68c0918e106::t_4fc0d5fc77a924 112-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "55a218654135702ce8308fdadeae3769dd66a339",
+  "prompts": {},
+  "sessions": {
+    "s_75a68c0918e106": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4631ace4-f04b-4551-9361-d2cdfd0023b1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
