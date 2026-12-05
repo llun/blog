@@ -7,7 +7,7 @@ updates:
     schedule:
       interval: monthly
     cooldown:
-      default-days: 8
+      default-days: 1
     groups:
       actions:
         patterns:
