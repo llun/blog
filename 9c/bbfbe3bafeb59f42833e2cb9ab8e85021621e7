@@ -1,0 +1,21 @@
+readme.md
+  s_75a68c0918e106::t_8e7cd69115b99b 78,87
+scripts/check-structured-data.mjs
+  s_75a68c0918e106::t_60a1e74da5a972 5-7,15,42-62,70,126-137,141-144,150-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9cbbfbe3bafeb59f42833e2cb9ab8e85021621e7",
+  "prompts": {},
+  "sessions": {
+    "s_75a68c0918e106": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4631ace4-f04b-4551-9361-d2cdfd0023b1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
