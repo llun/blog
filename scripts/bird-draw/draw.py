@@ -101,6 +101,8 @@ def render_drawing_array(
     out = level_white_paper(out, gate_mask, anchor=220, white_point=246)
     out = fade_background(out, cv2.resize(fade_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR) >= 0.5,
                           keep=WATER_KEEP if getattr(engine, "water", False) else 0.55)
+    out = lighten_bird(out, cv2.resize(fade_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR) >= 0.5)
+    out = enforce_neutral_outside_bird(out, gate_mask)  # LAB round trip can leave a 1-level tint on the paper
     metrics = verify_output_consistency(out, gate_mask, target_w, target_h)
     return out, gate_mask, metrics
 
@@ -120,6 +122,19 @@ def prepare_bird_masks(rgb: np.ndarray, bird_mask: np.ndarray, grow: float = 0.0
     e = int(round(erode_px * scale)) * 2 + 1
     render_mask = np.maximum(cv2.erode(fade_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (e, e))), add)
     return fade_mask, render_mask
+
+
+def lighten_bird(rgb: np.ndarray, bird: np.ndarray, black: float = 0.22, gamma: float = 0.65, chroma: float = 1.35) -> np.ndarray:
+    """Lighten the drawn bird toward graphite and pastel; boost colour only where the plumage is already colourful."""
+    a = cv2.GaussianBlur(bird.astype(np.float32), (0, 0), 3.0 * rgb.shape[1] / 768)
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    lum = lab[..., 0] / 255.0
+    c = np.hypot(lab[..., 1] - 128, lab[..., 2] - 128)
+    vivid = np.clip((c - 15) / 30, 0, 1)  # pale birds (long-tailed tit) stay soft, yellows and reds get richer
+    # lightening a vivid orange washes it toward yellow (robin breast), so colourful plumage is lifted less
+    lab[..., 0] = (lum + (black + (1 - black) * lum**gamma - lum) * a * (1 - 0.7 * vivid)) * 255.0
+    lab[..., 1:] = 128 + (lab[..., 1:] - 128) * (1 + (chroma - 1) * (vivid * a * bird)[..., None])  # never tint the paper
+    return cv2.cvtColor(lab.clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
 def lift_dark_bird(rgb: np.ndarray, bird_mask: np.ndarray, target: float = 0.6, min_gamma: float = 0.7) -> np.ndarray:

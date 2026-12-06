@@ -167,3 +167,15 @@ def test_prepare_bird_masks_keeps_orange_legs_and_shrinks_the_body():
     fade_mask, render_mask = prepare_bird_masks(rgb, mask)
     assert fade_mask[330, 252] == 1.0 and render_mask[330, 252] == 1.0
     assert fade_mask[102, 250] == 1.0 and render_mask[102, 250] == 0.0
+
+
+def test_lighten_bird_turns_black_to_grey_and_leaves_paper():
+    from draw import lighten_bird
+
+    rgb = np.full((256, 256, 3), 246, dtype=np.uint8)
+    rgb[64:192, 64:192] = 5
+    bird = np.zeros((256, 256), dtype=bool)
+    bird[64:192, 64:192] = True
+    out = lighten_bird(rgb, bird)
+    assert out[128, 128].mean() > 40  # black bird is now graphite grey
+    assert abs(int(out[5, 5].mean()) - 246) <= 1  # paper untouched
