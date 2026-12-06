@@ -21,3 +21,7 @@ scripts/slovenia.json
 *.tsbuildinfo
 .cache
 public/_img
+scripts/bird-draw/.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/

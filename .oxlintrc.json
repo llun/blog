@@ -17,6 +17,7 @@
     "scripts/netherlands/**",
     "scripts/singapore/**",
     "scripts/slovenia/**",
+    "scripts/bird-draw/**",
     "**/*.js",
     "**/*.mjs",
     "**/*.cjs"
