@@ -87,8 +87,9 @@ def _compute_line_weight_map(target_im: Image.Image) -> torch.Tensor:
     ink = np.clip((248.0 - arr.min(axis=2)) / 65.0, 0.0, 1.0)
     chroma = np.clip((arr.max(axis=2) - arr.min(axis=2)) / 25.0, 0.0, 1.0)
 
-    raw_weight = 1.0 + 1.8 * np.maximum(ink, chroma) + 2.4 * edge_mag
-    # Max-pool each 8x8 pixel block into its 96x96 latent cell so 1-3 px pencil lines & legs keep full 5.2x weight!
+    # Capped near 2x: heavier line weights made invented strokes on blank paper cheap.
+    raw_weight = 1.0 + 0.5 * np.maximum(ink, chroma) + 0.6 * edge_mag
+    # Max-pool each 8x8 pixel block into its 96x96 latent cell so 1-3 px pencil lines & legs keep their weight
     stride = TRAIN_RES // LATENT_RES
     small = raw_weight.reshape(LATENT_RES, stride, LATENT_RES, stride).max(axis=(1, 3))
     small = small / max(0.25, float(small.mean()))
@@ -333,8 +334,8 @@ def main() -> None:
 
     weighted_pool: list[dict[str, object]] = []
     for rec in records:
-        w_mult = 3 if int(rec["weight"]) > 1 else 1
-        for _ in range(w_mult):
+        # Photo-less views taught the style prompt to invent birds; exemplars already get extra rotated views.
+        if rec["has_photo"]:
             weighted_pool.append(rec)
     print(
         f"[train] paired pool: {len(records)} unique 768x768 views -> {len(weighted_pool)} weighted views "
@@ -420,12 +421,12 @@ def main() -> None:
                 pool_list.append(pos_pool)
             else:
                 r = random.random()
-                if r < 0.10:
+                if r < 0.15:
                     # Drop both photo & style prompt -> enables image_guidance_scale
                     z_ph[idx_b].zero_()
                     emb_list.append(neg_emb)
                     pool_list.append(neg_pool)
-                elif r < 0.18:
+                elif r < 0.30:
                     # Keep photo, drop style prompt -> enables text_guidance_scale
                     emb_list.append(neg_emb)
                     pool_list.append(neg_pool)
