@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import cv2
 import numpy as np
 from PIL import Image
 import torch
@@ -203,49 +204,44 @@ class BirdSketchSDXLEngine:
     def generate(
         self,
         photo_image: Image.Image,
-        plate_image: Image.Image | None = None,
-        strength: float = 0.66,
-        image_guidance_scale: float = 2.0,
-        text_guidance_scale: float = 6.0,
+        plate_image: Image.Image,
+        bird_mask: np.ndarray,
+        strength: float = 0.70,
+        bird_strength: float = 0.42,
+        image_guidance_scale: float = 3.2,
+        text_guidance_scale: float = 3.5,
         guidance_rescale: float = 0.35,
         steps: int = 28,
         seed: int = 0,
     ) -> Image.Image:
+        """Differential img2img from the white plate: bird pixels start denoising later than the paper around them."""
         w, h = photo_image.size
-        arr_photo = np.array(photo_image.convert("RGB"), dtype=np.float32) / 127.5 - 1.0
-        t_photo = torch.from_numpy(arr_photo).permute(2, 0, 1).unsqueeze(0).to(device=self.device, dtype=self.dtype)
-        z_photo = self.vae.encode(t_photo).latent_dist.mode() * self.vae.config.scaling_factor
+        z_photo = self._encode(photo_image)
+        z_plate = self._encode(plate_image)
+        cond = torch.cat([torch.zeros_like(z_photo), z_photo, z_photo], dim=0)
 
-        if plate_image is not None:
-            arr_plate = np.array(plate_image.convert("RGB"), dtype=np.float32) / 127.5 - 1.0
-            t_plate = torch.from_numpy(arr_plate).permute(2, 0, 1).unsqueeze(0).to(device=self.device, dtype=self.dtype)
-            z_plate = self.vae.encode(t_plate).latent_dist.mode() * self.vae.config.scaling_factor
-            # Blend true photo latent (full beak/head/leg contrast) with clean white-paper plate (bokeh cleared)
-            z_cond = 0.55 * z_photo + 0.45 * z_plate
+        m = cv2.GaussianBlur(cv2.resize(bird_mask.astype(np.float32), (w // 8, h // 8), interpolation=cv2.INTER_AREA), (0, 0), MASK_FEATHER)
+        near = reflection_band(m, photo_image)
+        smap_np = strength + (REFLECTION_STRENGTH - strength) * near
+        smap_np = smap_np + (bird_strength - smap_np) * m
+        if near.any():
+            # under the bird on water only the strong darks of the reflection seed the paper
+            g = np.array(photo_image.convert("L"), dtype=np.float32) / 255.0
+            lv = (np.clip(g / REFLECTION_DARK_CUT, 0, 1) * 255).astype(np.uint8)
+            z_dark = self._encode(Image.fromarray(np.stack([lv] * 3, -1)))
         else:
-            z_plate = None
-            z_cond = z_photo
-
-        zeros_cond = torch.zeros_like(z_cond)
-        cond_photo_cat = torch.cat([zeros_cond, z_cond, z_cond], dim=0)
+            z_dark = z_plate
+        mt = self._latent_map(m)
+        bt = self._latent_map(near * (1 - m))
+        z_init = mt * z_photo + bt * z_dark + (1 - mt - bt).clamp(min=0) * z_plate
+        smap = self._latent_map(smap_np)
 
         self.scheduler.set_timesteps(steps, device=self.device)
         gen = torch.Generator(device="cpu").manual_seed(seed)
-        if z_plate is not None and strength < 0.999:
-            init_step = max(1, min(int(round(steps * strength)), steps))
-            timesteps = self.scheduler.timesteps[max(0, steps - init_step) :]
-            noise = torch.randn(z_plate.shape, generator=gen, dtype=torch.float32).to(
-                device=self.device, dtype=self.dtype
-            )
-            latents = self.scheduler.add_noise(z_plate, noise, timesteps[:1])
-        else:
-            timesteps = self.scheduler.timesteps
-            latents = (
-                torch.randn((1, 4, h // 8, w // 8), generator=gen, dtype=torch.float32).to(
-                    device=self.device, dtype=self.dtype
-                )
-                * self.scheduler.init_noise_sigma
-            )
+        n0 = max(1, min(int(round(steps * strength)), steps))
+        timesteps = self.scheduler.timesteps[steps - n0 :]
+        noise = torch.randn(z_init.shape, generator=gen, dtype=torch.float32).to(device=self.device, dtype=self.dtype)
+        latents = self.scheduler.add_noise(z_init, noise, timesteps[:1])
 
         emb_cat = torch.cat([self.negative_prompt_embeds, self.negative_prompt_embeds, self.prompt_embeds], dim=0)
         pool_cat = torch.cat(
@@ -253,10 +249,13 @@ class BirdSketchSDXLEngine:
         )
         time_ids = torch.tensor([[h, w, 0, 0, h, w]], device=self.device, dtype=self.dtype).repeat(3, 1)
 
-        for t in timesteps:
+        for i, t in enumerate(timesteps):
+            # pixels whose own strength is below the remaining schedule are re-noised from the init and wait
+            keep = (smap < (n0 - i) / steps).to(self.dtype)
+            if keep.any():
+                latents = keep * self.scheduler.add_noise(z_init, noise, t[None]) + (1 - keep) * latents
             scaled_z = self.scheduler.scale_model_input(latents, t)
-            z_cat = torch.cat([scaled_z, scaled_z, scaled_z], dim=0)
-            model_in = torch.cat([z_cat, cond_photo_cat], dim=1)
+            model_in = torch.cat([torch.cat([scaled_z] * 3, dim=0), cond], dim=1)
             pred = self.unet(
                 model_in,
                 t,
@@ -273,11 +272,43 @@ class BirdSketchSDXLEngine:
             if guidance_rescale > 0.0:
                 std_pos = pred_both.std(dim=(1, 2, 3), keepdim=True)
                 std_cfg = guided.std(dim=(1, 2, 3), keepdim=True).clamp(min=1e-6)
-                rescaled = guided * (std_pos / std_cfg)
-                guided = guidance_rescale * rescaled + (1.0 - guidance_rescale) * guided
+                guided = guidance_rescale * guided * (std_pos / std_cfg) + (1.0 - guidance_rescale) * guided
 
             latents = self.scheduler.step(guided, t, latents, return_dict=False)[0]
 
         decoded = self.vae.decode(latents / self.vae.config.scaling_factor, return_dict=False)[0]
         rgb_out = (decoded[0].float().clamp(-1.0, 1.0) * 0.5 + 0.5).mul(255.0).round().byte()
         return Image.fromarray(rgb_out.permute(1, 2, 0).cpu().numpy(), mode="RGB")
+
+    def _encode(self, image: Image.Image) -> torch.Tensor:
+        arr = np.array(image.convert("RGB"), dtype=np.float32) / 127.5 - 1.0
+        t = torch.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).to(device=self.device, dtype=self.dtype)
+        return self.vae.encode(t).latent_dist.mode() * self.vae.config.scaling_factor
+
+    def _latent_map(self, a: np.ndarray) -> torch.Tensor:
+        return torch.from_numpy(a.astype(np.float32)).to(device=self.device, dtype=self.dtype)[None, None]
+
+
+MASK_FEATHER = 2.5  # latent px; softer edges stop a cut-out outline round the bird
+REFLECTION_BAND = 0.12
+REFLECTION_STRENGTH = 0.5
+REFLECTION_DARK_CUT = 0.2
+REFLECTION_MIN_DARK = 0.18
+
+
+def reflection_band(m: np.ndarray, photo_image: Image.Image) -> np.ndarray:
+    """Latent-res weight for the region under the bird, or zeros unless it looks like a dark water reflection."""
+    mb = (m > 0.3).astype(np.uint8)
+    if not mb.any():
+        return np.zeros_like(m)
+    d = cv2.distanceTransform(1 - mb, cv2.DIST_L2, 5) / max(m.shape)
+    ys, xs = np.nonzero(mb)
+    box = np.zeros_like(m)
+    box[(ys.min() + ys.max()) // 2 : 2 * ys.max() - ys.min() + 1, xs.min() : xs.max() + 1] = 1
+    near = np.maximum(cv2.GaussianBlur(box, (0, 0), 2) * (1 - m), 0) * (d < REFLECTION_BAND * 2)
+    # perches and bokeh below a bird are mid-tones; only a reflection leaves this many strong darks
+    gl = np.array(photo_image.convert("L").resize(m.shape[::-1]), dtype=np.float32) / 255.0
+    sel = near > 0.5
+    if not sel.any() or float((gl[sel] < REFLECTION_DARK_CUT).mean()) < REFLECTION_MIN_DARK:
+        return np.zeros_like(m)
+    return near.astype(np.float32)

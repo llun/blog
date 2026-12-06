@@ -215,8 +215,6 @@ def render_comparison_sheet(
     manifest: dict,
     species_list: list[str],
     out_path: Path,
-    image_guidance_scale: float = 1.8,
-    text_guidance_scale: float = 6.0,
 ) -> list[dict]:
     """Render side-by-side contact sheet: Source Photo | PR #90 Grok 4.7 | Local Paired SDXL."""
     covers = {x["species"]: x for x in manifest["kept"] if not x["is_card"]}
@@ -239,8 +237,6 @@ def render_comparison_sheet(
             target_w=512,
             target_h=512,
             crop_mode=False,
-            image_guidance_scale=image_guidance_scale,
-            text_guidance_scale=text_guidance_scale,
         )
         print(
             f"[eval] {species:28s} bg_drift={metrics['max_bg_color_drift']:.1f} "

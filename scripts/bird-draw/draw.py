@@ -31,9 +31,10 @@ def render_drawing_array(
     target_w: int = 512,
     target_h: int = 512,
     crop_mode: bool = False,
-    strength: float = 0.66,
-    image_guidance_scale: float = 2.0,
-    text_guidance_scale: float = 6.0,
+    strength: float = 0.70,
+    bird_strength: float = 0.50,
+    image_guidance_scale: float = 3.2,
+    text_guidance_scale: float = 3.5,
     guidance_rescale: float = 0.35,
     steps: int = 28,
 ) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
@@ -47,17 +48,24 @@ def render_drawing_array(
         rgb = rgb[y0:y1, x0:x1]
         bird_mask = bird_mask[y0:y1, x0:x1]
 
+    fade_mask, render_mask = prepare_bird_masks(rgb, bird_mask)
+    rgb = lift_dark_bird(rgb, bird_mask)
+
     is_wide = (target_w / float(target_h)) > 1.4
     infer_w, infer_h = (1152, 640) if is_wide else (768, 768)
 
     photo_infer = Image.fromarray(rgb).resize((infer_w, infer_h), Image.Resampling.LANCZOS)
-    mask_infer = (cv2.resize(bird_mask, (infer_w, infer_h), interpolation=cv2.INTER_LINEAR) >= 0.5).astype(np.float32)
-    plate_infer = Image.fromarray(build_clean_white_plate(np.array(photo_infer, dtype=np.uint8), mask_infer))
+    mask_infer = (cv2.resize(render_mask, (infer_w, infer_h), interpolation=cv2.INTER_LINEAR) >= 0.5).astype(np.float32)
+    # the plate gets the full outline: with the eroded one the bird's own rim is shaded as background, a grey halo
+    plate_mask = (cv2.resize(fade_mask, (infer_w, infer_h), interpolation=cv2.INTER_LINEAR) >= 0.5).astype(np.float32)
+    plate_infer = Image.fromarray(build_clean_white_plate(np.array(photo_infer, dtype=np.uint8), plate_mask))
 
     pil_out = engine.generate(
         photo_image=photo_infer,
         plate_image=plate_infer,
+        bird_mask=mask_infer,
         strength=strength,
+        bird_strength=bird_strength,
         image_guidance_scale=image_guidance_scale,
         text_guidance_scale=text_guidance_scale,
         guidance_rescale=guidance_rescale,
@@ -73,11 +81,11 @@ def render_drawing_array(
         Image.fromarray(rgb).resize((target_w, target_h), Image.Resampling.LANCZOS),
         dtype=np.uint8,
     )
-    mask_target = cv2.resize(bird_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR)
+    mask_target = cv2.resize(fade_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR)
     mask_target = (mask_target >= 0.5).astype(np.float32)
 
-    # Preserve 92%+ of the model's native coloured-pencil stroke chroma while guarding unseen species against hue flips
-    hue_locked = lock_bird_plumage_chrominance(pred_target, rgb_target, mask_target, photo_chroma_weight=0.08)
+    # Half the chroma comes from the photo so beaks and plumage keep their real colour
+    hue_locked = lock_bird_plumage_chrominance(pred_target, rgb_target, mask_target, photo_chroma_weight=0.5)
 
     # Allow a 5 px margin around bird/legs so freehand pencil strokes on orange/yellow legs are never clipped grey
     gate_mask = cv2.dilate(
@@ -88,8 +96,49 @@ def render_drawing_array(
 
     out = enforce_neutral_outside_bird(hue_locked, gate_mask)
     out = level_white_paper(out, gate_mask, anchor=220, white_point=246)
+    out = fade_background(out, cv2.resize(fade_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR) >= 0.5)
     metrics = verify_output_consistency(out, gate_mask, target_w, target_h)
     return out, gate_mask, metrics
+
+
+def prepare_bird_masks(rgb: np.ndarray, bird_mask: np.ndarray, grow: float = 0.08, erode_px: float = 8.0) -> tuple[np.ndarray, np.ndarray]:
+    """Return (fade mask, render mask): both add thin red-orange beaks and legs the segmenter missed;
+    the render mask is also eroded because masks bulge past the head and the model draws the background there as a face."""
+    h, w = rgb.shape[:2]
+    mask = cv2.resize(bird_mask.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+    scale = max(h, w) / 512.0  # radii were tuned on 512 px covers
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+    warm = ((hsv[..., 0] < 13) | (hsv[..., 0] > 165)) & (hsv[..., 1] > 140) & (hsv[..., 2] > 70)
+    d = cv2.distanceTransform(1 - (mask >= 0.5).astype(np.uint8), cv2.DIST_L2, 5) / max(h, w)
+    k = max(3, int(round(5 * scale)) | 1)
+    add = cv2.dilate((warm & (d < grow)).astype(np.uint8), np.ones((k, k), np.uint8)).astype(np.float32)
+    fade_mask = np.maximum(mask, add)
+    e = int(round(erode_px * scale)) * 2 + 1
+    render_mask = np.maximum(cv2.erode(fade_mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (e, e))), add)
+    return fade_mask, render_mask
+
+
+def lift_dark_bird(rgb: np.ndarray, bird_mask: np.ndarray, target: float = 0.6, min_gamma: float = 0.7) -> np.ndarray:
+    """Brighten an under-exposed (often backlit) bird toward the light graphite look; the gamma floor keeps black birds black."""
+    m = cv2.resize(bird_mask.astype(np.float32), rgb.shape[1::-1]) >= 0.5
+    if not m.any():
+        return rgb
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    lum = lab[..., 0] / 255.0
+    mean = float(lum[m].mean())
+    gamma = min(1.0, max(min_gamma, np.log(target) / np.log(max(mean, 1e-3))))
+    lab[..., 0] = (lum**gamma) * 255.0
+    return cv2.cvtColor(lab.clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
+def fade_background(rgb: np.ndarray, bird: np.ndarray, reach: float = 0.45, keep: float = 0.55) -> np.ndarray:
+    """Lighten background ink with distance from the bird so the bird stands out and the edges reach white paper."""
+    h, w = rgb.shape[:2]
+    m = bird.astype(np.uint8)
+    d = cv2.distanceTransform(1 - m, cv2.DIST_L2, 5) / max(h, w)
+    k = np.where(m > 0, 1.0, keep * np.clip(1 - d / reach, 0, 1) ** 1.5).astype(np.float32)
+    k = cv2.GaussianBlur(k, (0, 0), 3 * max(h, w) / 512.0)[..., None]
+    return (255 - (255 - rgb.astype(np.float32)) * k).round().astype(np.uint8)
 
 
 def _maybe_sync_gallery_copies(out_path: Path) -> None:
@@ -132,14 +181,14 @@ def main() -> None:
     parser.add_argument(
         "--image-guidance",
         type=float,
-        default=1.8,
-        help="Paired photo latent guidance scale (default: 1.8)",
+        default=3.2,
+        help="Paired photo latent guidance scale (default: 3.2)",
     )
     parser.add_argument(
         "--text-guidance",
         type=float,
-        default=6.0,
-        help="PR #90 pencil linework style guidance scale (default: 6.0)",
+        default=3.5,
+        help="PR #90 pencil linework style guidance scale (default: 3.5)",
     )
     parser.add_argument("--quality", type=int, default=85, help="JPEG quality (default: 85)")
     parser.add_argument(

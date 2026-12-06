@@ -179,8 +179,8 @@ def build_clean_white_plate(rgb: np.ndarray, bird_mask: np.ndarray) -> np.ndarra
     else:
         vignette = np.clip(1.0 - (dist_norm - 0.42) / 0.55, 0.25, 1.0)
 
-    # Subtle 3 px separation breathing halo right around bird head/beak against busy grass (never cutting legs)
-    sep_halo = np.clip(dist_px / max(1.0, 4.5 * scale), 0.35, 1.0)
+    # Clean paper right around the bird: shading here is drawn as a grey cut-out outline (legs come back via leg_sig)
+    sep_halo = np.clip(dist_px / max(1.0, 10.0 * scale), 0.0, 1.0)
     keep = np.maximum(focus_keep * vignette * sep_halo, leg_sig)
 
     g1 = cv2.GaussianBlur(gray, (0, 0), 0.8 * scale)

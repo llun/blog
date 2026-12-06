@@ -117,7 +117,8 @@ def test_8ch_conv_expansion_and_line_weight_map_prioritizes_pencil_lines():
     canvas[380:386, 120:640] = 35
     w_map = _compute_line_weight_map(Image.fromarray(canvas))
     assert w_map.shape == (1, 96, 96)
-    assert float(w_map[0, 48, 48]) > 2.2 * float(w_map[0, 5, 5])
+    # line weights are capped near 2x so heavy outlines do not dominate the loss
+    assert float(w_map[0, 48, 48]) > 1.9 * float(w_map[0, 5, 5])
 
 
 def test_lock_chrominance_fixes_hallucinated_hue_and_preserves_paper_tooth():
@@ -140,3 +141,27 @@ def test_lock_chrominance_fixes_hallucinated_hue_and_preserves_paper_tooth():
     assert abs(int(locked[46, 46, 0]) - int(locked[46, 46, 2])) <= 15
     assert int(locked[30, 30].min()) >= 242
 
+
+
+def test_reflection_band_only_switches_on_for_dark_water():
+    from model import reflection_band
+
+    m = np.zeros((64, 64), dtype=np.float32)
+    m[10:30, 20:44] = 1.0
+    light = np.full((512, 512, 3), 200, dtype=np.uint8)
+    assert not reflection_band(m, Image.fromarray(light)).any()
+    water = light.copy()
+    water[240:480, 160:352] = 10  # dark reflection under the bird
+    assert reflection_band(m, Image.fromarray(water)).max() > 0.5
+
+
+def test_prepare_bird_masks_keeps_orange_legs_and_shrinks_the_body():
+    from draw import prepare_bird_masks
+
+    rgb = np.full((512, 512, 3), [90, 140, 60], dtype=np.uint8)
+    mask = np.zeros((512, 512), dtype=np.float32)
+    mask[100:300, 150:350] = 1.0
+    rgb[300:360, 248:256] = [235, 80, 30]  # leg below the body, outside the mask
+    fade_mask, render_mask = prepare_bird_masks(rgb, mask)
+    assert fade_mask[330, 252] == 1.0 and render_mask[330, 252] == 1.0
+    assert fade_mask[102, 250] == 1.0 and render_mask[102, 250] == 0.0
