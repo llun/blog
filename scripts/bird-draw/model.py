@@ -15,7 +15,7 @@ STYLE_PROMPT = (
     "pr90birdsketch, hand-drawn ornithological pencil illustration on pure white paper, "
     "crisp dark graphite contour lines outlining beak, eye ring, feathers, legs, claws, and perch, "
     "bird shaded with fine individual coloured-pencil feather strokes, "
-    "perch and foreground sketched in clean graphite linework and loose diagonal hatching fading into white paper"
+    "perch sketched in sparse light graphite linework fading into plenty of white paper"
 )
 NEGATIVE_PROMPT = (
     "photograph, photorealistic, grainy, stipple noise, film grain, blurry, smooth airbrush shading, "
