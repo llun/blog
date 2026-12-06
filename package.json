@@ -18,7 +18,10 @@
     "check-links": "node scripts/check-links.check.mjs && node scripts/check-links.mjs",
     "images": "tsx scripts/optimize-images.ts",
     "check-structured-data": "node scripts/check-structured-data.check.mjs && node scripts/check-structured-data.mjs",
-    "check-gallery": "tsx scripts/gallery-copies.check.ts && tsx scripts/gallery-copies.ts --check"
+    "check-gallery": "tsx scripts/gallery-copies.check.ts && tsx scripts/gallery-copies.ts --check",
+    "bird:train": "uv run --project scripts/bird-draw python scripts/bird-draw/train.py",
+    "bird:draw": "uv run --project scripts/bird-draw python scripts/bird-draw/draw.py",
+    "bird:test": "uv run --project scripts/bird-draw pytest scripts/bird-draw/test_gate.py"
   },
   "author": "Maythee Anegboonlap <contact@llun.dev>",
   "license": "UNLICENSED",

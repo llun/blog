@@ -1,0 +1,24 @@
+[project]
+name = "bird-draw"
+version = "0.1.0"
+description = "Local 1-step pix2pix-turbo LoRA + bird-mask pencil-drawing pipeline for bird covers and cards"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "accelerate>=1.2.0",
+  "diffusers>=0.32.0",
+  "lpips>=0.1.4",
+  "numpy>=2.0.0",
+  "opencv-python-headless>=4.10.0",
+  "peft>=0.14.0",
+  "pillow>=11.0.0",
+  "pytest>=8.3.0",
+  "safetensors>=0.4.5",
+  "torch>=2.5.0",
+  "torchvision>=0.20.0",
+  "transformers>=4.47.0",
+  "ultralytics>=8.3.40",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
