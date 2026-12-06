@@ -21,7 +21,7 @@ from masks import (
 )
 from model import BirdSketchSDXLEngine
 
-WATER_KEEP = 0.85  # water photos keep more of their drawn surface
+WATER_KEEP = 1.0  # water photos keep their whole drawn surface
 DEFAULT_WEIGHTS = Path(__file__).resolve().parent / "weights" / "bird-sketch-lora.safetensors"
 
 
