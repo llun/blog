@@ -153,6 +153,8 @@ def test_reflection_band_only_switches_on_for_dark_water():
     water = light.copy()
     water[240:480, 160:352] = 10  # dark reflection under the bird
     assert reflection_band(m, Image.fromarray(water)).max() > 0.5
+    busy = (water.astype(int) + np.random.default_rng(0).integers(-60, 60, water.shape)).clip(0, 255).astype(np.uint8)
+    assert not reflection_band(m, Image.fromarray(busy)).any()  # dark foliage, not water
 
 
 def test_prepare_bird_masks_keeps_orange_legs_and_shrinks_the_body():

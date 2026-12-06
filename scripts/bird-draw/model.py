@@ -206,6 +206,7 @@ class BirdSketchSDXLEngine:
         photo_image: Image.Image,
         plate_image: Image.Image,
         bird_mask: np.ndarray,
+        water_image: Image.Image | None = None,
         strength: float = 0.70,
         bird_strength: float = 0.42,
         image_guidance_scale: float = 3.2,
@@ -221,13 +222,23 @@ class BirdSketchSDXLEngine:
         cond = torch.cat([torch.zeros_like(z_photo), z_photo, z_photo], dim=0)
 
         m = cv2.GaussianBlur(cv2.resize(bird_mask.astype(np.float32), (w // 8, h // 8), interpolation=cv2.INTER_AREA), (0, 0), MASK_FEATHER)
-        near = reflection_band(m, photo_image)
+        water_image = water_image or photo_image
+        near = reflection_band(m, water_image)
+        self.water = bool(near.any())
+        if self.water:
+            # water photo: the whole surface is seeded so ripples get drawn, not just the reflection
+            near = np.clip(1 - m, 0, 1).astype(np.float32)
         smap_np = strength + (REFLECTION_STRENGTH - strength) * near
         smap_np = smap_np + (bird_strength - smap_np) * m
         if near.any():
-            # under the bird on water only the strong darks of the reflection seed the paper
-            g = np.array(photo_image.convert("L"), dtype=np.float32) / 255.0
-            lv = (np.clip(g / REFLECTION_DARK_CUT, 0, 1) * 255).astype(np.uint8)
+            # on water the photo's darks (reflection) and stretched ripples seed the paper
+            g = np.array(water_image.convert("L"), dtype=np.float32) / 255.0
+            lv = np.clip((g - WATER_BLACK) / (WATER_CUT - WATER_BLACK), 0, 1)
+            if WATER_RIPPLE > 0:
+                # faint ripples are small local contrast on bright water; stretch them into pencil-able strokes
+                hp = g - cv2.GaussianBlur(g, (0, 0), 6.0)
+                lv = np.minimum(lv, np.clip(0.97 + WATER_RIPPLE * hp, 0, 1))
+            lv = (lv * 255).astype(np.uint8)
             z_dark = self._encode(Image.fromarray(np.stack([lv] * 3, -1)))
         else:
             z_dark = z_plate
@@ -291,9 +302,13 @@ class BirdSketchSDXLEngine:
 
 MASK_FEATHER = 2.5  # latent px; softer edges stop a cut-out outline round the bird
 REFLECTION_BAND = 0.12
-REFLECTION_STRENGTH = 0.5
+REFLECTION_STRENGTH = 0.6
 REFLECTION_DARK_CUT = 0.2
 REFLECTION_MIN_DARK = 0.18
+WATER_MAX_TEXTURE = 0.025
+WATER_CUT = 0.5  # water seed: luminance 0.1..0.5 maps to black..paper
+WATER_BLACK = 0.1
+WATER_RIPPLE = 8.0
 
 
 def reflection_band(m: np.ndarray, photo_image: Image.Image) -> np.ndarray:
@@ -310,5 +325,11 @@ def reflection_band(m: np.ndarray, photo_image: Image.Image) -> np.ndarray:
     gl = np.array(photo_image.convert("L").resize(m.shape[::-1]), dtype=np.float32) / 255.0
     sel = near > 0.5
     if not sel.any() or float((gl[sel] < REFLECTION_DARK_CUT).mean()) < REFLECTION_MIN_DARK:
+        return np.zeros_like(m)
+    # water is smooth; dark foliage under a perched bird is busy (long-tailed tit ~0.04, grebe ~0.01)
+    g = np.array(photo_image.convert("L"), dtype=np.float32) / 255.0
+    busy = np.abs(g - cv2.GaussianBlur(g, (0, 0), 3.0))
+    bg = cv2.resize(m, g.shape[::-1]) < 0.5
+    if float(busy[bg].mean()) > WATER_MAX_TEXTURE:
         return np.zeros_like(m)
     return near.astype(np.float32)

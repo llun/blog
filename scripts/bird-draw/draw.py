@@ -21,6 +21,7 @@ from masks import (
 )
 from model import BirdSketchSDXLEngine
 
+WATER_KEEP = 0.85  # water photos keep more of their drawn surface
 DEFAULT_WEIGHTS = Path(__file__).resolve().parent / "weights" / "bird-sketch-lora.safetensors"
 
 
@@ -49,6 +50,7 @@ def render_drawing_array(
         bird_mask = bird_mask[y0:y1, x0:x1]
 
     fade_mask, render_mask = prepare_bird_masks(rgb, bird_mask)
+    photo_rgb = rgb  # the lift washes out a reflection, so water is judged on the original
     rgb = lift_dark_bird(rgb, bird_mask)
 
     is_wide = (target_w / float(target_h)) > 1.4
@@ -64,6 +66,7 @@ def render_drawing_array(
         photo_image=photo_infer,
         plate_image=plate_infer,
         bird_mask=mask_infer,
+        water_image=Image.fromarray(photo_rgb).resize((infer_w, infer_h), Image.Resampling.LANCZOS),
         strength=strength,
         bird_strength=bird_strength,
         image_guidance_scale=image_guidance_scale,
@@ -96,7 +99,8 @@ def render_drawing_array(
 
     out = enforce_neutral_outside_bird(hue_locked, gate_mask)
     out = level_white_paper(out, gate_mask, anchor=220, white_point=246)
-    out = fade_background(out, cv2.resize(fade_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR) >= 0.5)
+    out = fade_background(out, cv2.resize(fade_mask, (target_w, target_h), interpolation=cv2.INTER_LINEAR) >= 0.5,
+                          keep=WATER_KEEP if getattr(engine, "water", False) else 0.55)
     metrics = verify_output_consistency(out, gate_mask, target_w, target_h)
     return out, gate_mask, metrics
 
