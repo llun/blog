@@ -91,8 +91,8 @@ def plain_sky(rgb: np.ndarray, bird: np.ndarray) -> np.ndarray:
 
 
 def neutralise_sky_colour(out: np.ndarray, photo: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    """Grey out drawn colour wherever the photo shows plain sky-coloured background (bright, same hue as the
-    surroundings): wingtips and outline pixels the model tints sky-blue or purple from the reference photo."""
+    """Grey out drawn colour wherever the photo has the surroundings' colour, inside the bird too: wingtips and
+    outline pixels the model tints sky-blue or purple from the reference photo."""
     m = mask > 0
     pl = cv2.cvtColor(photo, cv2.COLOR_RGB2LAB).astype(np.float32)
     bg = ~(cv2.dilate(m.astype(np.uint8), np.ones((41, 41), np.uint8)) > 0)

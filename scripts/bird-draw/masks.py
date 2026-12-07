@@ -52,7 +52,7 @@ def segment_bird(rgb: np.ndarray, device: str | None = None) -> np.ndarray:
     else:
         boxes = np.empty((0, 4))
 
-    # shortcut: assumes at least one salient foreground bird near frame centre when YOLO misses class 14.
+    # shortcut: when YOLO misses class 14, take its strongest detection of any class, else the frame centre.
     if len(boxes) == 0:
         print("segment_bird: no bird detected; using the strongest detection or the frame centre", file=sys.stderr)
         any_det = yolo.predict(bgr, conf=0.15, device=dev, verbose=False, augment=True)[0]
@@ -78,7 +78,7 @@ def segment_bird(rgb: np.ndarray, device: str | None = None) -> np.ndarray:
     binary = (combined >= 0.5).astype(np.uint8)
     binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel)
 
-    # Recover thin (<18 px wide) warm orange/red/yellow legs/feet (e.g. Redshank, Kingfisher, Stork)
+    # Recover thin (<18 px wide) warm red/orange legs/feet (e.g. Redshank, Kingfisher, Stork)
     # in the vertical leg corridor beneath the bird, even when a grass blade/flower crosses the leg.
     ys_b, xs_b = np.where(binary > 0)
     if len(ys_b) > 0:
@@ -201,6 +201,7 @@ def compute_bird_crop(
     target_aspect = target_w / float(target_h)
     src_aspect = width / float(height)
     if abs(src_aspect - target_aspect) > 0.01:
+        # 1 px margin: a SAM mask that reaches within a pixel of the edge is cut off by the frame.
         if bx0 <= 1 or by0 <= 1 or bx1 >= width - 1 or by1 >= height - 1:
             raise ValueError(
                 f"Source photo clips bird at frame edge ({bx0},{by0})-({bx1},{by1}) in {width}x{height}"
