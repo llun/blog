@@ -97,11 +97,8 @@ class BirdFlux3Engine:
         )
         self.text_encoder.to(self.device_torch)
 
-        merge_lora(
-            self.transformer,
-            load_file(str(lora_path)),
-            LORA_ALPHA / LORA_RANK,
-        )
+        if merge_lora(self.transformer, load_file(str(lora_path)), LORA_ALPHA / LORA_RANK) == 0:
+            raise ValueError(f"{lora_path} has no lora_A/lora_B pairs for this transformer")
         self.pipeline = Flux3Pipeline(self)
 
     def _load(self, build, weights_path: str) -> torch.nn.Module:

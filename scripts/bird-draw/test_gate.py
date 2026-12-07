@@ -10,9 +10,7 @@ from draw import darken_bird, fill_edge_colour, lift_dark_bird_colour, remove_su
 from flux3.transformer import rope, rope_on_cpu
 from masks import (
     compute_bird_crop,
-    compute_focus_map,
     enforce_neutral_outside_bird,
-    level_white_paper,
     load_rgb_and_icc,
     lock_bird_plumage_chrominance,
     save_jpeg_with_icc,
@@ -35,21 +33,8 @@ def test_enforce_neutral_outside_bird_zeros_warm_tint_and_keeps_bird_colour():
     metrics = verify_output_consistency(out, bird_mask, w, h)
     assert metrics["max_bg_color_drift"] == 0.0
     assert out[5, 5, 0] == out[5, 5, 1] == out[5, 5, 2]
-
-
-def test_level_white_paper_clamps_haze_without_clipping_midtone_graphite():
-    h, w = 64, 64
-    rgb = np.full((h, w, 3), 246, dtype=np.uint8)
-    rgb[20:25, :] = 150
-    bird_mask = np.zeros((h, w), dtype=np.float32)
-    bird_mask[40:56, 40:56] = 1.0
-    rgb[44:52, 44:52] = 245
-
-    out = level_white_paper(rgb, bird_mask, anchor=210, white_point=242)
-
-    assert tuple(out[2, 2].tolist()) == (255, 255, 255)
-    assert tuple(out[22, 10].tolist()) == (150, 150, 150)
-    assert int(out[48, 48, 0]) == 245
+    with pytest.raises(AssertionError, match="not strictly neutral"):
+        verify_output_consistency(rgb, bird_mask, w, h)
 
 
 def test_compute_bird_crop_centres_and_rejects_clipped_bird():
@@ -59,6 +44,7 @@ def test_compute_bird_crop_centres_and_rejects_clipped_bird():
 
     x0, y0, x1, y1 = compute_bird_crop(w, h, mask, 512, 512)
     assert (x1 - x0) == (y1 - y0)
+    assert abs((x0 + x1) / 2 - 1100) <= 1  # centred on the bird, not the frame
     assert x0 <= 900 and x1 >= 1300
     assert y0 <= 300 and y1 >= 700
 
@@ -72,7 +58,7 @@ def test_compute_bird_crop_centres_and_rejects_clipped_bird():
         compute_bird_crop(w, h, clipped, 512, 512)
 
 
-def test_icc_profile_roundtrip_and_focus_map(tmp_path: Path):
+def test_icc_profile_roundtrip(tmp_path: Path):
     srgb_profile = ImageCms.createProfile("sRGB")
     icc_bytes = ImageCms.ImageCmsProfile(srgb_profile).tobytes()
 
@@ -88,10 +74,6 @@ def test_icc_profile_roundtrip_and_focus_map(tmp_path: Path):
     save_jpeg_with_icc(loaded_rgb, out_path, loaded_icc, quality=85)
     _, saved_icc = load_rgb_and_icc(out_path)
     assert saved_icc == icc_bytes
-
-    focus = compute_focus_map(loaded_rgb)
-    assert focus[32, 16] > 0.4
-    assert focus[32, 54] < 0.05
 
 
 def test_lock_chrominance_fixes_hallucinated_hue_and_preserves_paper_tooth():
@@ -143,6 +125,19 @@ def test_remove_surround_cast_takes_green_out_of_a_bird_among_leaves():
     out = remove_surround_cast(photo, mask, strength=1.0)
     assert _ab(out)[40, 40, 0] > _ab(photo)[40, 40, 0]  # less green
     assert (out[0, 0] == photo[0, 0]).all()  # surroundings untouched
+
+
+def test_remove_surround_cast_stops_at_the_mean_cast():
+    photo = np.full((80, 80, 3), (90, 150, 70), np.uint8)  # green leaves
+    photo[30:50, 30:50] = (150, 160, 110)  # olive-tinted bird
+    photo[30:50, 45:50] = (90, 200, 60)  # one strongly green patch
+    mask = np.zeros((80, 80), np.float32)
+    mask[30:50, 30:50] = 1
+    out = remove_surround_cast(photo, mask, strength=1.0)
+    removed = _ab(photo)[40, 47] - _ab(out)[40, 47]
+    mean_cast = _ab(photo)[30:50, 30:50].reshape(-1, 2).mean(0)
+    assert np.hypot(*removed) <= np.hypot(*mean_cast) + 2  # clamped: no more than the bird's own mean cast
+    assert np.hypot(*_ab(out)[40, 47]) > 10  # the green patch keeps its own colour
 
 
 def test_fill_edge_colour_replaces_sky_at_the_outline():

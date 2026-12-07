@@ -13,6 +13,13 @@ yarn bird:draw path/to/photo.jpg --out card.jpg --card --crop
 `BirdGreatTit.jpg` or `great-tit.jpg` -> `great tit`). `--card` draws a
 1200x630 share card, `--crop` auto-crops an uncropped photo around the bird.
 
+Writing into `public/gallery/` also runs `yarn optimize-images` to refresh the
+WebP and AVIF copies; `--no-sync-copies` skips that.
+
+When a photo is too dull for the bird's colours (overcast sky, deep shade),
+pass the existing drawing as the input instead: the model redraws it and keeps
+its colours and eyes.
+
 Prompt: `pencil drawing of the {species}, bird in colour, surroundings in soft
 graphite on white paper`.
 

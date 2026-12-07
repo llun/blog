@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
 import cv2
 import numpy as np
 from PIL import Image
@@ -53,6 +54,7 @@ def segment_bird(rgb: np.ndarray, device: str | None = None) -> np.ndarray:
 
     # shortcut: assumes at least one salient foreground bird near frame centre when YOLO misses class 14.
     if len(boxes) == 0:
+        print("segment_bird: no bird detected; using the strongest detection or the frame centre", file=sys.stderr)
         any_det = yolo.predict(bgr, conf=0.15, device=dev, verbose=False, augment=True)[0]
         if any_det.boxes is not None and len(any_det.boxes) > 0:
             best = int(any_det.boxes.conf.argmax().item())
@@ -62,6 +64,7 @@ def segment_bird(rgb: np.ndarray, device: str | None = None) -> np.ndarray:
 
     sam_res = sam.predict(bgr, bboxes=boxes.tolist(), device=dev, verbose=False)[0]
     if sam_res.masks is None or sam_res.masks.data is None or len(sam_res.masks.data) == 0:
+        print("segment_bird: SAM returned no mask; using the detection box", file=sys.stderr)
         mask = np.zeros((h, w), dtype=np.float32)
         for x0, y0, x1, y1 in boxes.astype(int):
             mask[max(0, y0) : min(h, y1), max(0, x0) : min(w, x1)] = 1.0
@@ -119,84 +122,6 @@ def feather_bird_mask(bird_mask: np.ndarray, sigma: float = 1.2) -> np.ndarray:
     return alpha.astype(np.float32)
 
 
-def compute_focus_map(rgb: np.ndarray) -> np.ndarray:
-    """Return float32 [0, 1] local high-frequency sharpness map (in-focus perches vs bokeh)."""
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
-    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
-    lap = np.abs(cv2.Laplacian(gray, cv2.CV_32F, ksize=3))
-    energy = np.sqrt(gx * gx + gy * gy) * 0.6 + lap * 0.4
-    sigma = max(2.0, min(rgb.shape[:2]) / 85.0)
-    local_energy = cv2.GaussianBlur(energy, (0, 0), sigmaX=sigma, sigmaY=sigma)
-    scale = float(np.percentile(local_energy, 98))
-    if scale < 1e-5:
-        return np.zeros_like(gray)
-    return np.clip(local_energy / scale, 0.0, 1.0).astype(np.float32)
-
-
-def build_clean_white_plate(rgb: np.ndarray, bird_mask: np.ndarray) -> np.ndarray:
-    """
-    Build a grain-free clean white-paper foreground plate for paired conditioning:
-    - Clears out-of-focus bokeh & distant clutter to pure #FFFFFF paper
-    - Preserves crisp anatomy contours (beak, eye, plumage edges, thin legs) with zero artificial grain
-    - Lifts sharp perches/leaves/grass onto high-key neutral paper wash.
-    """
-    h, w = rgb.shape[:2]
-    scale = min(h, w) / 512.0
-    alpha = feather_bird_mask(bird_mask, sigma=1.1 * scale)
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
-
-    focus = compute_focus_map(rgb)
-    focus_smooth = cv2.GaussianBlur(focus, (0, 0), sigmaX=7.5 * scale)
-    focus_keep = np.clip((focus_smooth - 0.18) / 0.36, 0.0, 1.0)
-
-    gx = cv2.Scharr(gray, cv2.CV_32F, 1, 0) / 16.0
-    gy = cv2.Scharr(gray, cv2.CV_32F, 0, 1) / 16.0
-    grad = np.hypot(gx, gy)
-    tight_sharp = cv2.GaussianBlur(grad, (0, 0), sigmaX=2.0 * scale)
-    p96 = float(np.percentile(tight_sharp, 96))
-    leg_sig = np.clip((tight_sharp / max(0.05, p96) - 0.16) / 0.34, 0.0, 1.0)
-
-    ys, xs = np.where(bird_mask >= 0.5)
-    if len(xs) > 0:
-        bx0, bx1, by0, by1 = int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())
-        bw, bh = max(16, bx1 - bx0), max(16, by1 - by0)
-        lz = np.zeros((h, w), dtype=np.float32)
-        lz[
-            max(0, by0 - int(0.15 * bh)) : min(h, by1 + int(0.55 * bh)),
-            max(0, bx0 - int(0.30 * bw)) : min(w, bx1 + int(0.30 * bw)),
-        ] = 1.0
-        leg_sig = leg_sig * cv2.GaussianBlur(lz, (0, 0), sigmaX=10.0 * scale)
-
-    inv_bird = (bird_mask < 0.5).astype(np.uint8)
-    dist_px = cv2.distanceTransform(inv_bird, cv2.DIST_L2, 5).astype(np.float32)
-    dist_norm = dist_px / float(max(1, min(h, w)))
-    border = np.zeros((h, w), dtype=bool)
-    b = max(8, int(round(28 * scale)))
-    border[:b, :] = border[-b:, :] = border[:, :b] = border[:, -b:] = True
-    outer_focus = float(focus_keep[border & (bird_mask < 0.2)].mean()) if np.any(border) else 0.0
-    if outer_focus > 0.24:
-        vignette = np.clip(1.0 - (dist_norm - 0.10) / 0.38, 0.0, 1.0) ** 1.35
-    else:
-        vignette = np.clip(1.0 - (dist_norm - 0.42) / 0.55, 0.25, 1.0)
-
-    # Clean paper right around the bird: shading here is drawn as a grey cut-out outline (legs come back via leg_sig)
-    sep_halo = np.clip(dist_px / max(1.0, 10.0 * scale), 0.0, 1.0)
-    keep = np.maximum(focus_keep * vignette * sep_halo, leg_sig)
-
-    g1 = cv2.GaussianBlur(gray, (0, 0), 0.8 * scale)
-    g2 = cv2.GaussianBlur(gray, (0, 0), 2.2 * scale)
-    contour_line = np.clip(-(g1 - g2) * 14.0, 0.0, 1.0)
-
-    env_shade = np.clip((0.92 - gray) * 0.42 + contour_line * 0.30, 0.0, 0.52)
-    env_val = (1.0 - keep * env_shade) * 255.0
-    env_rgb = np.stack([env_val, env_val, env_val], axis=-1)
-
-    bird_f = rgb.astype(np.float32) / 255.0
-    bird_lifted = np.clip(0.10 + 0.90 * np.power(bird_f, 0.78) - (contour_line * 0.28)[..., None], 0.0, 1.0) * 255.0
-    return np.clip(alpha[..., None] * bird_lifted + (1.0 - alpha[..., None]) * env_rgb, 0, 255).astype(np.uint8)
-
-
 def lock_bird_plumage_chrominance(
     drawn_rgb: np.ndarray,
     photo_rgb: np.ndarray,
@@ -220,7 +145,6 @@ def lock_bird_plumage_chrominance(
     db = drawn_lab[..., 2] - 128.0
 
     photo_chroma = np.hypot(pa, pb)
-    drawn_chroma = np.hypot(da, db)
 
     # Where drawn pixel is bright white paper tooth inside feathers (L* > 238 in 0..255), keep paper white!
     paper_tooth = np.clip((drawn_lab[..., 0] - 232.0) / 18.0, 0.0, 1.0)
@@ -259,39 +183,12 @@ def enforce_neutral_outside_bird(rgb: np.ndarray, bird_mask: np.ndarray) -> np.n
     return out
 
 
-def level_white_paper(
-    rgb: np.ndarray,
-    bird_mask: np.ndarray,
-    anchor: int = 210,
-    white_point: int = 242,
-) -> np.ndarray:
-    """Stretch near-white paper haze [anchor..white_point] -> [anchor..255] outside the bird."""
-    if white_point <= anchor:
-        raise ValueError("white_point must be greater than anchor")
-    alpha = feather_bird_mask(bird_mask)[..., None]
-    x = rgb.astype(np.float32)
-    slope = (255.0 - anchor) / float(white_point - anchor)
-    stretched = np.where(
-        x <= anchor,
-        x,
-        np.where(x >= white_point, 255.0, anchor + (x - anchor) * slope),
-    )
-    bird_clean = np.where(x >= 251, 255.0, x)
-    combined = np.round(alpha * bird_clean + (1.0 - alpha) * stretched)
-    out = np.clip(combined, 0, 255).astype(np.uint8)
-    outside = alpha[..., 0] == 0.0
-    out[outside, 1] = out[outside, 0]
-    out[outside, 2] = out[outside, 0]
-    return out
-
-
 def compute_bird_crop(
     width: int,
     height: int,
     bird_mask: np.ndarray,
     target_w: int,
     target_h: int,
-    pad_ratio: float = 0.06,
 ) -> tuple[int, int, int, int]:
     """Return (x0, y0, x1, y1) crop matching target_w:target_h that keeps the whole bird inside."""
     ys, xs = np.where(bird_mask >= 0.5)
