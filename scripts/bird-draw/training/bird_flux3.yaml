@@ -1,0 +1,59 @@
+job: extension
+config:
+  name: "bird_flux3_v1"
+  process:
+    - type: "diffusion_trainer"
+      training_folder: "/content/out"
+      device: cuda:0
+      network: {type: "lora", linear: 64, linear_alpha: 32}
+      save: {dtype: bf16, save_every: 250, max_step_saves_to_keep: 10}
+      datasets:
+        - folder_path: "/content/data/target"
+          control_path: "/content/data/reference"
+          caption_ext: "txt"
+          caption_dropout_rate: 0.05
+          cache_latents_to_disk: true
+          resolution: [512, 768, 1024]
+      train:
+        batch_size: 1
+        steps: 2000
+        gradient_accumulation_steps: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: "flowmatch"
+        optimizer: "adamw8bit"
+        lr: 1e-4
+        timestep_type: "shift"
+        dtype: bf16
+        skip_first_sample: true
+      model:
+        name_or_path: "black-forest-labs/flux-3-image-klein-base"
+        arch: "flux3"
+        quantize: true
+        qtype: "qfloat8"
+        quantize_te: true
+        qtype_te: "qfloat8"
+        low_vram: false
+        model_kwargs: {match_target_res: true}
+      sample:
+        sampler: "flowmatch"
+        sample_every: 1000
+        width: 1024
+        height: 1024
+        prompts:
+          - "pencil drawing of the collared kingfisher, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdCollaredKingfisher.jpg"
+          - "pencil drawing of the common kingfisher, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdCommonKingfisher.jpg"
+          - "pencil drawing of the common redshank, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdCommonRedshank.jpg"
+          - "pencil drawing of the european robin, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdEuropeanRobin.jpg"
+          - "pencil drawing of the great crested grebe, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdGreatCrestedGrebe.jpg"
+          - "pencil drawing of the great spotted woodpecker, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdGreatSpottedWoodpecker.jpg"
+          - "pencil drawing of the great tit, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdGreatTit.jpg"
+          - "pencil drawing of the green woodpecker, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdGreenWoodpecker.jpg"
+          - "pencil drawing of the long tailed tit, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdLongTailedTit.jpg"
+          - "pencil drawing of the whinchat, bird in colour, surroundings in soft graphite on white paper --ctrl_img /content/data/reference/BirdWhinchat.jpg"
+        neg: ""
+        seed: 42
+        guidance_scale: 3.5
+        sample_steps: 28
+meta: {name: "[name]", version: "1.0"}

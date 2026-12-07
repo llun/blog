@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 from pathlib import Path
+import cv2
 import numpy as np
 from PIL import Image, ImageCms
 import pytest
 
+from draw import darken_bird, fill_edge_colour, lift_dark_bird_colour, remove_surround_cast, species_from_filename
+from flux3.transformer import rope, rope_on_cpu
 from masks import (
     compute_bird_crop,
     compute_focus_map,
@@ -15,8 +18,7 @@ from masks import (
     save_jpeg_with_icc,
     verify_output_consistency,
 )
-from model import expand_unet_conv_in_to_8ch
-from train import _compute_line_weight_map
+from model import merge_lora
 
 
 def test_enforce_neutral_outside_bird_zeros_warm_tint_and_keeps_bird_colour():
@@ -92,35 +94,6 @@ def test_icc_profile_roundtrip_and_focus_map(tmp_path: Path):
     assert focus[32, 54] < 0.05
 
 
-def test_8ch_conv_expansion_and_line_weight_map_prioritizes_pencil_lines():
-    import torch
-    from diffusers import UNet2DConditionModel
-
-    tiny_unet = UNet2DConditionModel(
-        sample_size=32,
-        in_channels=4,
-        out_channels=4,
-        layers_per_block=1,
-        block_out_channels=(32, 64),
-        down_block_types=("DownBlock2D", "CrossAttnDownBlock2D"),
-        up_block_types=("CrossAttnUpBlock2D", "UpBlock2D"),
-        cross_attention_dim=32,
-    )
-    orig_w = tiny_unet.conv_in.weight.detach().clone()
-    expand_unet_conv_in_to_8ch(tiny_unet)
-    assert tiny_unet.conv_in.in_channels == 8
-    assert torch.allclose(tiny_unet.conv_in.weight[:, :4], orig_w)
-    assert torch.allclose(tiny_unet.conv_in.weight[:, 4:], orig_w * 0.65)
-
-    # Crisp dark graphite line gets >2x higher loss weight than blank white paper
-    canvas = np.full((768, 768, 3), 255, dtype=np.uint8)
-    canvas[380:386, 120:640] = 35
-    w_map = _compute_line_weight_map(Image.fromarray(canvas))
-    assert w_map.shape == (1, 96, 96)
-    # line weights are capped near 2x so heavy outlines do not dominate the loss
-    assert float(w_map[0, 48, 48]) > 1.9 * float(w_map[0, 5, 5])
-
-
 def test_lock_chrominance_fixes_hallucinated_hue_and_preserves_paper_tooth():
     h, w = 96, 96
     photo = np.full((h, w, 3), 255, dtype=np.uint8)
@@ -142,40 +115,78 @@ def test_lock_chrominance_fixes_hallucinated_hue_and_preserves_paper_tooth():
     assert int(locked[30, 30].min()) >= 242
 
 
+def test_merge_lora_adds_scaled_outer_product():
+    import torch
 
-def test_reflection_band_only_switches_on_for_dark_water():
-    from model import reflection_band
+    linear = torch.nn.Linear(4, 3, bias=False)
+    a = torch.randn(2, 4)
+    b = torch.randn(3, 2)
+    before = linear.weight.detach().clone()
 
-    m = np.zeros((64, 64), dtype=np.float32)
-    m[10:30, 20:44] = 1.0
-    light = np.full((512, 512, 3), 200, dtype=np.uint8)
-    assert not reflection_band(m, Image.fromarray(light)).any()
-    water = light.copy()
-    water[240:480, 160:352] = 10  # dark reflection under the bird
-    assert reflection_band(m, Image.fromarray(water)).max() > 0.5
-    busy = (water.astype(int) + np.random.default_rng(0).integers(-60, 60, water.shape)).clip(0, 255).astype(np.uint8)
-    assert not reflection_band(m, Image.fromarray(busy)).any()  # dark foliage, not water
+    merged = merge_lora(linear, {"lora_A.weight": a, "lora_B.weight": b}, 0.5)
 
-
-def test_prepare_bird_masks_keeps_orange_legs_and_shrinks_the_body():
-    from draw import prepare_bird_masks
-
-    rgb = np.full((512, 512, 3), [90, 140, 60], dtype=np.uint8)
-    mask = np.zeros((512, 512), dtype=np.float32)
-    mask[100:300, 150:350] = 1.0
-    rgb[300:360, 248:256] = [235, 80, 30]  # leg below the body, outside the mask
-    fade_mask, render_mask = prepare_bird_masks(rgb, mask)
-    assert fade_mask[330, 252] == 1.0 and render_mask[330, 252] == 1.0
-    assert fade_mask[102, 250] == 1.0 and render_mask[102, 250] == 0.0
+    assert merged == 1
+    assert torch.allclose(linear.weight, before + 0.5 * (b @ a))
 
 
-def test_lighten_bird_turns_black_to_grey_and_leaves_paper():
-    from draw import lighten_bird
+def _ab(rgb):
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    return lab[..., 1:] - 128
 
-    rgb = np.full((256, 256, 3), 246, dtype=np.uint8)
-    rgb[64:192, 64:192] = 5
-    bird = np.zeros((256, 256), dtype=bool)
-    bird[64:192, 64:192] = True
-    out = lighten_bird(rgb, bird)
-    assert out[128, 128].mean() > 40  # black bird is now graphite grey
-    assert abs(int(out[5, 5].mean()) - 246) <= 1  # paper untouched
+
+def test_remove_surround_cast_takes_green_out_of_a_bird_among_leaves():
+    photo = np.zeros((80, 80, 3), np.uint8)
+    photo[:] = (40, 160, 40)  # leaves
+    photo[30:50, 30:50] = (150, 160, 110)  # olive-tinted bird
+    mask = np.zeros((80, 80), np.float32)
+    mask[30:50, 30:50] = 1
+    out = remove_surround_cast(photo, mask, strength=1.0)
+    assert _ab(out)[40, 40, 0] > _ab(photo)[40, 40, 0]  # less green
+    assert (out[0, 0] == photo[0, 0]).all()  # surroundings untouched
+
+
+def test_fill_edge_colour_replaces_sky_at_the_outline():
+    photo = np.zeros((60, 60, 3), np.uint8)
+    photo[:] = (60, 120, 220)  # sky
+    photo[20:40, 20:40] = (230, 225, 215)  # pale bird
+    mask = np.zeros((60, 60), np.float32)
+    mask[18:42, 18:42] = 1  # outline 2 px too big: catches sky
+    out = fill_edge_colour(photo, mask)
+    assert abs(_ab(out)[18, 30, 1]) < abs(_ab(photo)[18, 30, 1]) / 2  # far less blue at the edge
+    assert np.abs(out[30, 30].astype(int) - photo[30, 30]).max() <= 2  # inside: only LAB round-trip error
+
+
+def test_lift_and_darken_only_touch_the_bird():
+    photo = np.full((40, 40, 3), (60, 50, 45), np.uint8)  # dark brown bird
+    drawn = np.full((40, 40, 3), 200, np.uint8)
+    mask = np.zeros((40, 40), np.float32)
+    mask[10:30, 10:30] = 1
+    lifted = lift_dark_bird_colour(photo, drawn, mask)
+    assert np.hypot(*_ab(lifted)[20, 20]) > np.hypot(*_ab(photo)[20, 20])
+    dark = darken_bird(drawn, mask)
+    assert dark[20, 20, 0] < 200 and (dark[0, 0] == 200).all()
+
+
+def test_lift_keeps_brown_against_blue_sky_but_not_sky_bleed():
+    photo = np.full((80, 80, 3), (90, 140, 220), np.uint8)  # blue sky
+    photo[30:50, 30:40] = (70, 62, 30)  # dark brown feathers, the hue opposite the sky
+    photo[30:50, 40:50] = (45, 50, 75)  # dark feathers tinted by the sky
+    drawn = np.full((80, 80, 3), 200, np.uint8)
+    mask = np.zeros((80, 80), np.float32)
+    mask[30:50, 30:50] = 1
+    lifted = lift_dark_bird_colour(photo, drawn, mask)
+    assert np.hypot(*_ab(lifted)[40, 33]) > 1.5 * np.hypot(*_ab(photo)[40, 33])  # brown lifted
+    assert np.hypot(*_ab(lifted)[40, 47]) < 1.2 * np.hypot(*_ab(photo)[40, 47])  # sky tint not
+
+
+def test_rope_on_cpu_matches_rope():
+    import torch
+
+    pos = torch.arange(8, dtype=torch.float32).unsqueeze(0)
+    assert torch.allclose(rope_on_cpu(pos, 8, 10000), rope(pos, 8, 10000))
+
+
+def test_species_from_filename():
+    assert species_from_filename(Path("BirdGreatTit.jpg")) == "great tit"
+    assert species_from_filename(Path("great-tit.jpg")) == "great tit"
+    assert species_from_filename(Path("BirdLongTailedTit.card.jpg")) == "long tailed tit"

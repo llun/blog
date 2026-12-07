@@ -18,7 +18,8 @@ def _get_models():
         from ultralytics import SAM, YOLO
 
         MODEL_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        _yolo_model = YOLO(str(MODEL_CACHE_DIR / "yolo11n.pt"))
+        # yolo11x with test-time augmentation: yolo11n missed twig-occluded birds (middle spotted woodpecker) and picked lichen.
+        _yolo_model = YOLO(str(MODEL_CACHE_DIR / "yolo11x.pt"))
         _sam_model = SAM(str(MODEL_CACHE_DIR / "sam2.1_t.pt"))
     return _yolo_model, _sam_model
 
@@ -40,7 +41,7 @@ def segment_bird(rgb: np.ndarray, device: str | None = None) -> np.ndarray:
     yolo, sam = _get_models()
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
-    det = yolo.predict(bgr, classes=[BIRD_COCO_CLASS], conf=0.12, device=dev, verbose=False)[0]
+    det = yolo.predict(bgr, classes=[BIRD_COCO_CLASS], conf=0.12, device=dev, verbose=False, augment=True)[0]
     if det.boxes is not None and len(det.boxes) > 0:
         confs = det.boxes.conf.cpu().numpy()
         xyxy = det.boxes.xyxy.cpu().numpy()
@@ -52,7 +53,7 @@ def segment_bird(rgb: np.ndarray, device: str | None = None) -> np.ndarray:
 
     # shortcut: assumes at least one salient foreground bird near frame centre when YOLO misses class 14.
     if len(boxes) == 0:
-        any_det = yolo.predict(bgr, conf=0.15, device=dev, verbose=False)[0]
+        any_det = yolo.predict(bgr, conf=0.15, device=dev, verbose=False, augment=True)[0]
         if any_det.boxes is not None and len(any_det.boxes) > 0:
             best = int(any_det.boxes.conf.argmax().item())
             boxes = any_det.boxes.xyxy[best : best + 1].cpu().numpy()
@@ -135,7 +136,7 @@ def compute_focus_map(rgb: np.ndarray) -> np.ndarray:
 
 def build_clean_white_plate(rgb: np.ndarray, bird_mask: np.ndarray) -> np.ndarray:
     """
-    Build a grain-free clean white-paper foreground plate for paired SDXL conditioning:
+    Build a grain-free clean white-paper foreground plate for paired conditioning:
     - Clears out-of-focus bokeh & distant clutter to pure #FFFFFF paper
     - Preserves crisp anatomy contours (beak, eye, plumage edges, thin legs) with zero artificial grain
     - Lifts sharp perches/leaves/grass onto high-key neutral paper wash.
@@ -203,8 +204,8 @@ def lock_bird_plumage_chrominance(
     photo_chroma_weight: float = 0.48,
 ) -> np.ndarray:
     """
-    Keep 100% of SDXL+LoRA's pencil-drawn luminance strokes and paper tooth, nudging bird (a*, b*)
-    chrominance gently where SDXL hue drifted from the real bird (and zeroing chroma on black/white patches)
+    Keep 100% of the drawn pencil luminance strokes and paper tooth, nudging bird (a*, b*)
+    chrominance gently where the drawn hue drifted from the real bird (and zeroing chroma on black/white patches)
     without smearing smooth photographic colour fills over pencil strokes.
     """
     drawn_lab = cv2.cvtColor(drawn_rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
