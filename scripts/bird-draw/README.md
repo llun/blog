@@ -4,6 +4,8 @@ Draws a bird photo as a coloured-pencil illustration: FLUX.3 klein base plus a
 bird LoRA, with the photo as the reference image. The bird keeps the photo's
 hue (minus any tint cast by leaves or sky, with a backlit bird's faint colour lifted, then darkened to the repo tone); the paper around it stays neutral.
 
+Needs [uv](https://docs.astral.sh/uv/); the yarn scripts run it in this folder's project.
+
 ```sh
 yarn bird:draw path/to/BirdGreatTit.jpg --out public/gallery/BirdGreatTit.jpg
 yarn bird:draw path/to/photo.jpg --out card.jpg --card --crop
