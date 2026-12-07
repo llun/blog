@@ -1,0 +1,52 @@
+scripts/bird-draw/draw.py
+  s_921fe0daaec3c2::t_f4b6570fe767a5 52-64
+  s_921fe0daaec3c2::t_00bcb855d6c412 4-5,8,23-51,65-117,119-125,129,131,136-137,139,149-158,160-161,165-166,169-170,174,178,200,215-217,220-223,233,235-236,239,243,247
+scripts/bird-draw/README.md
+  s_921fe0daaec3c2::t_123c38b0d7a9e3 1-43
+scripts/bird-draw/flux3/pipeline.py
+  s_921fe0daaec3c2::t_f12bd4289f6213 1-231
+scripts/bird-draw/masks.py
+  s_921fe0daaec3c2::t_aa5f5ee55a82bb 21-22,44,56,139,207-208
+scripts/bird-draw/model.py
+  s_921fe0daaec3c2::t_855deee9dc4d02 3-4,7-22,24-34,38-75,79-80,82,84-92,94-98,100-115,118-124,126-129,132-144,148-151,153-157,159-164,166-181
+scripts/bird-draw/test_gate.py
+  s_921fe0daaec3c2::t_bf2b7294a8a867 4,9-10,21,118-130,132-134,137-145,148-183,185-186,189-192
+scripts/bird-draw/flux3/LICENSE
+  s_921fe0daaec3c2::t_1a39ef641e0b57 1-21
+scripts/bird-draw/flux3/__init__.py
+  s_921fe0daaec3c2::t_f350c0b26d5aa2 1-5
+scripts/bird-draw/flux3/checkpoints.py
+  s_921fe0daaec3c2::t_ccfbab8d7ff298 1-16
+scripts/bird-draw/flux3/image_vae.py
+  s_921fe0daaec3c2::t_07145a71c8aa61 1-364
+scripts/bird-draw/flux3/positional.py
+  s_921fe0daaec3c2::t_65c03003673cea 1-72
+scripts/bird-draw/flux3/qwen3_vl.py
+  s_921fe0daaec3c2::t_3bffc818c28cc3 1-63
+scripts/bird-draw/flux3/text_encoder.py
+  s_921fe0daaec3c2::t_be277a8597824a 1-95
+scripts/bird-draw/flux3/transformer.py
+  s_921fe0daaec3c2::t_99c784e0c02d12 1-22,25-27,30-38,40-68,71-199,201-237,239-246,248,250-252,254-261,263-297,299-330,332-334,336,338-339,342-364,366-374,376-439,441-450,452-462,464-514,516-529,531-567,569-584,586-607
+scripts/bird-draw/pyproject.toml
+  s_921fe0daaec3c2::t_72acce3db6dc6b 4,8-9
+scripts/bird-draw/training/bird_flux3.yaml
+  s_921fe0daaec3c2::t_7955e97f6ed25d 1-59
+scripts/bird-draw/uv.lock
+  s_921fe0daaec3c2::t_c52e1e2d63619e 65-66,81-82,189,214-215,218,221-222,228,231-234,237-238,241,244,247,260-261,263,265,628,676,688,709-711,723,771
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "28c8ddcd2ccce77368860c6cdeef4768e1a36c69",
+  "prompts": {},
+  "sessions": {
+    "s_921fe0daaec3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53da21d8-ba57-43fd-995c-3d79ad565099",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
