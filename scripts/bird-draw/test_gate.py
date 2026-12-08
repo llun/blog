@@ -6,7 +6,14 @@ import numpy as np
 from PIL import Image, ImageCms
 import pytest
 
-from draw import darken_bird, fill_edge_colour, lift_dark_bird_colour, remove_surround_cast, species_from_filename
+from draw import (
+    darken_bird,
+    fill_edge_colour,
+    lift_dark_bird_colour,
+    neutralise_sky_colour,
+    remove_surround_cast,
+    species_from_filename,
+)
 from flux3.transformer import rope, rope_on_cpu
 from masks import (
     compute_bird_crop,
@@ -172,6 +179,22 @@ def test_lift_keeps_brown_against_blue_sky_but_not_sky_bleed():
     lifted = lift_dark_bird_colour(photo, drawn, mask)
     assert np.hypot(*_ab(lifted)[40, 33]) > 1.5 * np.hypot(*_ab(photo)[40, 33])  # brown lifted
     assert np.hypot(*_ab(lifted)[40, 47]) < 1.2 * np.hypot(*_ab(photo)[40, 47])  # sky tint not
+
+
+def _lab_rgb(L: float, a: float, b: float) -> np.ndarray:
+    return cv2.cvtColor(np.array([[[L, 128 + a, 128 + b]]], np.uint8), cv2.COLOR_LAB2RGB)[0, 0]
+
+
+def test_neutralise_sky_keeps_muted_brown_against_olive_leaves():
+    photo = np.full((80, 80, 3), _lab_rgb(135, -13, 12), np.uint8)  # dull olive leaves
+    photo[30:50, 30:40] = _lab_rgb(130, 2, 12)  # robin's muted brown back
+    photo[30:50, 40:50] = _lab_rgb(135, -10, 11)  # leaf colour leaked into the outline
+    drawn = np.full((80, 80, 3), _lab_rgb(150, 8, 18), np.uint8)
+    mask = np.zeros((80, 80), np.float32)
+    mask[30:50, 30:50] = 1
+    out = neutralise_sky_colour(drawn, photo, mask)
+    assert np.hypot(*_ab(out)[40, 33]) > 15  # brown kept
+    assert np.hypot(*_ab(out)[40, 47]) < 2  # leaked leaf colour greyed
 
 
 def test_rope_on_cpu_matches_rope():

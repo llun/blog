@@ -100,9 +100,12 @@ def neutralise_sky_colour(out: np.ndarray, photo: np.ndarray, mask: np.ndarray) 
         return out
     bab = pl[..., 1:][bg].mean(0)
     bl = pl[..., 0][bg].mean()
-    if np.hypot(*(bab - 128)) < 8:  # grey/white surroundings: nothing to leak
+    bc = float(np.hypot(*(bab - 128)))
+    if bc < 8:  # grey/white surroundings: nothing to leak
         return out
-    skyish = (np.hypot(*(pl[..., 1:] - bab).transpose(2, 0, 1)) < 20) & (np.abs(pl[..., 0] - bl) < 40)
+    # Radius shrinks with dull surroundings, so a robin's muted brown back isn't greyed against olive leaves.
+    radius = min(20.0, 0.6 * bc)
+    skyish = (np.hypot(*(pl[..., 1:] - bab).transpose(2, 0, 1)) < radius) & (np.abs(pl[..., 0] - bl) < 40)
     skyish = cv2.dilate(skyish.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
     ol = cv2.cvtColor(out, cv2.COLOR_RGB2LAB)
     ol[..., 1:][skyish] = 128
