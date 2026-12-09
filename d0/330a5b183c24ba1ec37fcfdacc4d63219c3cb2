@@ -1,0 +1,23 @@
+scripts/bird-draw/model.py
+  s_921fe0daaec3c2::t_6b6bddb681947d 18
+scripts/bird-draw/realign.py
+  s_921fe0daaec3c2::t_72a45948166109 1-50
+scripts/bird-draw/train.py
+  s_921fe0daaec3c2::t_ab57d8e2ea117d 90-92,337-338,424,429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d0330a5b183c24ba1ec37fcfdacc4d63219c3cb2",
+  "prompts": {},
+  "sessions": {
+    "s_921fe0daaec3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53da21d8-ba57-43fd-995c-3d79ad565099",
+        "model": "unknown"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}

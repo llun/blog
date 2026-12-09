@@ -1,0 +1,25 @@
+scripts/bird-draw/README.md
+  s_921fe0daaec3c2::t_f28519dfebd43c 16-22
+scripts/bird-draw/masks.py
+  s_921fe0daaec3c2::t_c6ad52ff32af84 4,57,67
+scripts/bird-draw/model.py
+  s_921fe0daaec3c2::t_194738837ce318 100-101
+scripts/bird-draw/test_gate.py
+  s_921fe0daaec3c2::t_d52d16cb7c94a5 36-37,47,61,130-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "31936de97ba5cc9cd6bc2ef317ca8a580bbfb062",
+  "prompts": {},
+  "sessions": {
+    "s_921fe0daaec3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53da21d8-ba57-43fd-995c-3d79ad565099",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
