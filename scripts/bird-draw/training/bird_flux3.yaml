@@ -1,6 +1,6 @@
 job: extension
 config:
-  name: "bird_flux3_v1"
+  name: "bird_flux3_v2"
   process:
     - type: "diffusion_trainer"
       training_folder: "/content/out"

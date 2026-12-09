@@ -122,52 +122,6 @@ def feather_bird_mask(bird_mask: np.ndarray, sigma: float = 1.2) -> np.ndarray:
     return alpha.astype(np.float32)
 
 
-def lock_bird_plumage_chrominance(
-    drawn_rgb: np.ndarray,
-    photo_rgb: np.ndarray,
-    bird_mask: np.ndarray,
-    photo_chroma_weight: float = 0.48,
-) -> np.ndarray:
-    """
-    Keep 100% of the drawn pencil luminance strokes and paper tooth, nudging bird (a*, b*)
-    chrominance gently where the drawn hue drifted from the real bird (and zeroing chroma on black/white patches)
-    without smearing smooth photographic colour fills over pencil strokes.
-    """
-    drawn_lab = cv2.cvtColor(drawn_rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
-    smooth_photo = cv2.bilateralFilter(
-        cv2.cvtColor(photo_rgb, cv2.COLOR_RGB2BGR), d=7, sigmaColor=30, sigmaSpace=7
-    )
-    photo_lab = cv2.cvtColor(cv2.cvtColor(smooth_photo, cv2.COLOR_BGR2RGB), cv2.COLOR_RGB2LAB).astype(np.float32)
-
-    pa = photo_lab[..., 1] - 128.0
-    pb = photo_lab[..., 2] - 128.0
-    da = drawn_lab[..., 1] - 128.0
-    db = drawn_lab[..., 2] - 128.0
-
-    photo_chroma = np.hypot(pa, pb)
-
-    # Where drawn pixel is bright white paper tooth inside feathers (L* > 238 in 0..255), keep paper white!
-    paper_tooth = np.clip((drawn_lab[..., 0] - 232.0) / 18.0, 0.0, 1.0)
-    # Where real bird is black/white/grey (photo_chroma < 13), suppress hallucinated colour
-    achromatic = np.clip((13.0 - photo_chroma) / 10.0, 0.0, 1.0)
-
-    # Measure LAB (a*, b*) disagreement directly so green-vs-orange flips (which share +b* yellow) trigger full correction
-    ab_diff = np.hypot(pa - da, pb - db)
-    hue_mismatch = np.clip((ab_diff - 9.0) / 18.0, 0.0, 1.0) * (photo_chroma >= 10.0)
-    w_photo = np.clip(photo_chroma_weight + 0.46 * hue_mismatch + 0.50 * achromatic, 0.0, 0.96)
-
-    target_a = pa * (1.0 - paper_tooth)
-    target_b = pb * (1.0 - paper_tooth)
-    merged_a = 128.0 + (w_photo * target_a + (1.0 - w_photo) * da)
-    merged_b = 128.0 + (w_photo * target_b + (1.0 - w_photo) * db)
-
-    alpha = feather_bird_mask(bird_mask, sigma=1.2)
-    out_lab = drawn_lab.copy()
-    out_lab[..., 1] = np.clip(alpha * merged_a + (1.0 - alpha) * drawn_lab[..., 1], 0.0, 255.0)
-    out_lab[..., 2] = np.clip(alpha * merged_b + (1.0 - alpha) * drawn_lab[..., 2], 0.0, 255.0)
-    return cv2.cvtColor(out_lab.round().astype(np.uint8), cv2.COLOR_LAB2RGB)
-
-
 def enforce_neutral_outside_bird(rgb: np.ndarray, bird_mask: np.ndarray) -> np.ndarray:
     """Force exact R = G = B outside the feathered bird mask while keeping bird colour."""
     alpha = feather_bird_mask(bird_mask)[..., None]

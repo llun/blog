@@ -1,8 +1,8 @@
 # bird-draw
 
 Draws a bird photo as a coloured-pencil illustration: FLUX.3 klein base plus a
-bird LoRA, with the photo as the reference image. The bird keeps the photo's
-hue (minus any tint cast by leaves or sky, with a backlit bird's faint colour lifted, then darkened to the repo tone); the paper around it stays neutral.
+bird LoRA, with the photo as the reference image. The bird's colours are the model's own; the paper
+around it is forced neutral.
 
 Needs [uv](https://docs.astral.sh/uv/); the yarn scripts run it in this folder's project.
 
@@ -34,7 +34,7 @@ text encoder is `Qwen/Qwen3-VL-4B-Instruct` (config/tokenizer) with the
 Comfy-Org bf16 single file.
 
 The LoRA is not in the repo. Put it at
-`~/.cache/bird-draw/bird_flux3_v1.safetensors`, or pass `--lora PATH` /
+`~/.cache/bird-draw/bird_flux3_v2.safetensors`, or pass `--lora PATH` /
 `BIRD_DRAW_LORA=PATH`.
 
 On an M3 Max 36 GB it takes about 13 minutes a drawing at 28 steps and holds
