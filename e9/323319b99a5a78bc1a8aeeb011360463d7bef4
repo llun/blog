@@ -1,0 +1,21 @@
+scripts/bird-draw/draw.py
+  s_921fe0daaec3c2::t_0192a4c2bb10cd 193-194
+scripts/bird-draw/test_gate.py
+  s_921fe0daaec3c2::t_5d8057fef77ee2 211-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e9323319b99a5a78bc1a8aeeb011360463d7bef4",
+  "prompts": {},
+  "sessions": {
+    "s_921fe0daaec3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53da21d8-ba57-43fd-995c-3d79ad565099",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
