@@ -190,7 +190,8 @@ def render_drawing_array(
         cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)),
         iterations=1,
     )
-    out = crispen_pencil(enforce_neutral_outside_bird(neutralise_sky_colour(out, photo, mask), gate_mask), mask)
+    # Crispen before the neutral gate: its LAB round trip can leave a 1-unit tint on the paper.
+    out = enforce_neutral_outside_bird(crispen_pencil(neutralise_sky_colour(out, photo, mask), mask), gate_mask)
     metrics = verify_output_consistency(out, gate_mask, target_w, target_h)
     return out, gate_mask, metrics
 

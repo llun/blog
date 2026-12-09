@@ -208,6 +208,8 @@ def test_crispen_darkens_graphite_outside_the_bird_only():
     assert out[6, 50, 0] < 185  # line darker
     assert (out[50, 50] == 255).all()  # paper stays white
     assert np.abs(out[30, 30].astype(int) - rgb[30, 30]).max() <= 3  # flat bird colour unchanged
+    gate = cv2.dilate(mask, np.ones((11, 11), np.uint8))
+    verify_output_consistency(enforce_neutral_outside_bird(out, gate), gate, 60, 60)  # passes the paper gate
 
 
 def test_rope_on_cpu_matches_rope():
