@@ -7,6 +7,7 @@ from PIL import Image, ImageCms
 import pytest
 
 from draw import (
+    crispen_pencil,
     darken_bird,
     fill_edge_colour,
     lift_dark_bird_colour,
@@ -195,6 +196,18 @@ def test_neutralise_sky_keeps_muted_brown_against_olive_leaves():
     out = neutralise_sky_colour(drawn, photo, mask)
     assert np.hypot(*_ab(out)[40, 33]) > 15  # brown kept
     assert np.hypot(*_ab(out)[40, 47]) < 2  # leaked leaf colour greyed
+
+
+def test_crispen_darkens_graphite_outside_the_bird_only():
+    rgb = np.full((60, 60, 3), 255, np.uint8)
+    rgb[5:8, :] = 200  # faint graphite line in the surroundings
+    rgb[25:35, 25:35] = (120, 90, 60)  # bird
+    mask = np.zeros((60, 60), np.float32)
+    mask[20:40, 20:40] = 1
+    out = crispen_pencil(rgb, mask)
+    assert out[6, 50, 0] < 185  # line darker
+    assert (out[50, 50] == 255).all()  # paper stays white
+    assert np.abs(out[30, 30].astype(int) - rgb[30, 30]).max() <= 3  # flat bird colour unchanged
 
 
 def test_rope_on_cpu_matches_rope():

@@ -119,6 +119,18 @@ def darken_bird(rgb: np.ndarray, mask: np.ndarray, gamma: float = 1.45) -> np.nd
     return cv2.cvtColor(lab.clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
 
 
+def crispen_pencil(rgb: np.ndarray, mask: np.ndarray, paper_gamma: float = 1.7, amount: float = 0.8) -> np.ndarray:
+    """FLUX.3 draws the surroundings faint and the strokes soft: darken graphite outside the bird (L^1.7 keeps white
+    paper white) and sharpen the strokes everywhere, for the crisp field-sketch look of the current blog drawings."""
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    lum = lab[..., 0] / 255
+    outside = 1 - cv2.GaussianBlur((mask > 0).astype(np.float32), (0, 0), 2)
+    lum = lum ** (1 + (paper_gamma - 1) * outside)
+    lum = lum + amount * (lum - cv2.GaussianBlur(lum, (0, 0), 1.0))
+    lab[..., 0] = lum.clip(0, 1) * 255
+    return cv2.cvtColor(lab.clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+
+
 def species_from_filename(path: Path) -> str:
     """BirdGreatTit.jpg / great-tit.jpg -> "great tit"."""
     stem = path.stem.split(".")[0]
@@ -178,7 +190,7 @@ def render_drawing_array(
         cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)),
         iterations=1,
     )
-    out = enforce_neutral_outside_bird(neutralise_sky_colour(out, photo, mask), gate_mask)
+    out = crispen_pencil(enforce_neutral_outside_bird(neutralise_sky_colour(out, photo, mask), gate_mask), mask)
     metrics = verify_output_consistency(out, gate_mask, target_w, target_h)
     return out, gate_mask, metrics
 
