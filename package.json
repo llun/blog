@@ -22,6 +22,9 @@
   },
   "author": "Maythee Anegboonlap <contact@llun.dev>",
   "license": "UNLICENSED",
+  "engines": {
+    "node": "26.x"
+  },
   "dependencies": {
     "classnames": "^2.5.1",
     "lucide-react": "^1.87.0",

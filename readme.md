@@ -29,8 +29,8 @@ My personal website and blog. 👉 https://www.llun.me
 
 ### Prerequisites
 
-- Node.js 24 or later
-- Yarn 4.17.0 (managed via Corepack)
+- Node.js 26 (install Corepack with `npm install -g corepack`; Node 26 no longer bundles it)
+- Yarn 4.18.1 (managed via Corepack)
 
 ### Installation
 
@@ -200,7 +200,7 @@ Architecture:
 - GitHub Actions builds and deploys on every push to master
 - CloudFront in front of S3 buckets for global CDN
 - Vercel hosting the API route the static site depends on
-- Node.js 24 used in CI/CD pipeline
+- Node.js 26 used in CI/CD pipeline and Vercel (`engines.node`)
 
 ### Continuous Integration
 
