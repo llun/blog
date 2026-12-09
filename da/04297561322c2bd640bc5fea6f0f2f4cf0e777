@@ -1,0 +1,23 @@
+scripts/bird-draw/README.md
+  s_921fe0daaec3c2::t_d7ea41265f8db7 4-5,37
+scripts/bird-draw/draw.py
+  s_921fe0daaec3c2::t_e633e1d374b817 24,67,99,144
+scripts/bird-draw/training/bird_flux3.yaml
+  s_921fe0daaec3c2::t_b33626fa178197 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da04297561322c2bd640bc5fea6f0f2f4cf0e777",
+  "prompts": {},
+  "sessions": {
+    "s_921fe0daaec3c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53da21d8-ba57-43fd-995c-3d79ad565099",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Maythee Anegboonlap <contact@llun.dev>"
+    }
+  }
+}
