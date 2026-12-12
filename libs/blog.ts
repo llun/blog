@@ -140,7 +140,8 @@ const translatorOf = (value: unknown): Translator =>
 /**
  * The versions of the post in `directory`: its original, then each readable
  * translation in another supported language. Broken translation files are
- * left out here; scripts/check-translations.ts fails the export on them.
+ * left out here; `yarn check-translations` (scripts/translations.ts) fails
+ * the export on them.
  */
 const readVersions = (
   directory: string,
@@ -277,9 +278,12 @@ export const parseTranslation = (
         originalLang: original.lang,
         originalPath: original.path,
         translator,
+        // Only when both dates are known: a translation with no
+        // `translated` date is not assumed to be behind
         stale:
           Number.isFinite(originalUpdated) &&
-          (!Number.isFinite(translated) || originalUpdated > translated),
+          Number.isFinite(translated) &&
+          originalUpdated > translated,
         originalUpdated
       },
       modifiedTimestamp: Number.isFinite(translated)

@@ -44,7 +44,7 @@ import {
   socialImage,
   toIsoDate
 } from '../../../../libs/seo'
-import { isSinglePathSegment } from '../../../../libs/utils'
+import { getTextLang, isSinglePathSegment } from '../../../../libs/utils'
 
 const getPost = _.memoize(
   (segment: string[]) => {
@@ -191,6 +191,9 @@ const PostPage = ({ params }: Props) => {
   )
   const countries = postCountries(post)
   const { lang } = post
+  // An original's English title on a Thai post stays unmarked (the page is
+  // English) as before; a translation's title is in its language
+  const titleLang = post.translation ? lang : getTextLang(properties.title)
   // On a translation, links to other posts go to their version in the same
   // language when they have one
   const linkTo = (other: Post) =>
@@ -213,7 +216,7 @@ const PostPage = ({ params }: Props) => {
 
       <Breadcrumbs crumbs={crumbs} />
       <header className="post-head">
-        <h1 className="post-title" lang={lang}>
+        <h1 className="post-title" lang={titleLang}>
           {properties.title}
         </h1>
         <div className="post-meta-row">
@@ -234,7 +237,9 @@ const PostPage = ({ params }: Props) => {
               </span>
             )}
             {post.translation && (
-              <span>{translatedFromLabel(post.translation.originalLang)}</span>
+              <span lang="en">
+                {translatedFromLabel(post.translation.originalLang)}
+              </span>
             )}
           </p>
           <LanguageSwitch versions={post.versions} current={post.path} />

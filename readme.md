@@ -109,9 +109,9 @@ translator: machine # author (default), machine or machine-reviewed
 ---
 ```
 
-- Date, `updated`, tags, cover `image` and category come from the original; the translation sets none of them. Lists, tags, ride pages and feeds show each post once, as its original, with `+EN` or `+TH` beside the title when there is another version.
-- The post shows a ไทย | English switch under the title. Each version is its own page with its own canonical URL, linked by `hreflang` (x-default is the original), listed in the sitemap, and marked as a translation of the original in its JSON-LD.
-- When you edit an original after translating it, set `updated:` on the original. A translation whose `translated` date is older then shows "The original was updated on ..., after this translation", in its own language, until you update it and its `translated` date. `yarn translations:status` lists translations whose original has newer commits.
+- Date, `updated`, tags, cover `image` and category come from the original; the translation sets none of them. Lists, tags, ride pages and feeds show each post once, as its original, with `+EN` or `+TH` in the tag box when there is another version.
+- The post shows a ไทย | English switch at the end of the date line under the title. Each version is its own page with its own canonical URL, linked by `hreflang` (x-default is the original), listed in the sitemap, and marked as a translation of the original in its JSON-LD.
+- When you edit an original after translating it, set `updated:` on the original. A translation whose `translated` date is older then shows "The original was updated on ..., after this translation", in its own language, until you update it and its `translated` date. A translation without a `translated` date never shows it. `yarn translations:status` lists translations whose original has newer commits.
 - `translator: machine` adds "Machine-translated from ..." and keeps the page out of search (noindex, no hreflang, not in the sitemap). Change it to `machine-reviewed` once you have read it.
 - `yarn export` starts with `yarn check-translations`, which fails on a translation the blog would drop or mis-link: no original, the original's own language, an unknown language, a missing title or description, or a field that belongs to the original.
 - Removing a translation later: the deploy never deletes from S3, so also delete `posts/<id>/<lang>/` and its slashless redirect object there.
@@ -221,6 +221,7 @@ The project has two deployment targets and both are live.
 **2. Vercel** - builds the same repository without `BLOG_EXPORT`, so `output: 'export'` stays off and `app/api/apple` is deployed as a real route handler. This is the only thing Vercel serves that the static site cannot do itself: the exported pages call it cross-origin at `https://next.llun.dev/api/apple/` (`libs/apple/media.ts`) to resolve iCloud shared album asset URLs, and the route restricts callers with the `ALLOW_ORIGINS` and `ALLOW_TOKEN_IDS` lists in `libs/config.ts`. In development the same code calls the local `/api/apple/` route instead. There is no `vercel.json` in the repository, so the Vercel side is configured in its dashboard rather than here.
 
 Architecture:
+
 - S3 buckets for storing all blog contents and images
 - GitHub stores original content
 - GitHub Actions builds and deploys on every push to master
@@ -235,6 +236,7 @@ Architecture:
 ### Required GitHub Secrets and Variables
 
 For the deployment workflow to work, configure these in your repository:
+
 - `NEXT_PUBLIC_MAPBOX_PUBLIC_KEY` (secret) - Mapbox public token, inlined into the site during the build step
 - `AWS_S3_BUCKET` (secret) - S3 bucket name for hosting
 - `AWS_DISTRIBUTION_ID` (secret) - CloudFront distribution ID

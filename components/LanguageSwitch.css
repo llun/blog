@@ -14,11 +14,12 @@
      keeps its looped face */
   .language-switch {
     @apply inline-flex border border-border;
-    box-shadow: inset 0 -2px 0 var(--edge);
   }
 
   .language-switch-key {
     @apply inline-flex h-8 items-center border-r border-border px-3 text-sm text-foreground no-underline hover:bg-accent;
+    /* each key carries the keycap edge, so the filled one keeps it too */
+    box-shadow: inset 0 -2px 0 var(--edge);
   }
 
   .language-switch-key:last-child {

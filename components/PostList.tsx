@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 
 import { type Post, versionFor } from '../libs/blog'
 import type { Lang } from '../libs/i18n'
+import { getTextLang } from '../libs/utils'
 import PageLink from './PageLink'
 
 interface Props {
@@ -35,7 +36,9 @@ const PostList = ({ posts, lang }: Props) => {
               href={version.path}
               className="post-list-item-title"
               title={version.title}
-              lang={version.lang}
+              lang={
+                version.original ? getTextLang(version.title) : version.lang
+              }
             >
               {version.title}
             </PageLink>

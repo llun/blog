@@ -7,6 +7,7 @@ import os from 'os'
 import path from 'path'
 
 import { findTranslationProblems } from './translations'
+import { getAllPosts, getPostVersion, versionFor } from '../libs/blog'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'translations-'))
 
@@ -87,5 +88,92 @@ fs.mkdirSync(path.join(root, '2025-02-07-folder', 'th'), { recursive: true })
 original('2025-02-07-folder/th')
 expectProblem('2025-02-07-folder/th', /clashes with translation URLs/)
 
+// The loader, on a contents/posts of its own: the blog reads posts from the
+// working directory
+const site = fs.mkdtempSync(path.join(os.tmpdir(), 'translations-site-'))
+const post = (file: string, frontMatter: string, body = 'Body') => {
+  const full = path.join(site, 'contents', 'posts', file)
+  fs.mkdirSync(path.dirname(full), { recursive: true })
+  fs.writeFileSync(full, `---\n${frontMatter}\n---\n\n${body}\n`)
+}
+post(
+  'dev/2025-01-01-a/index.md',
+  'title: ต้นฉบับ\nlang: th\ndescription: d\ndate: 2025-01-01T00:00:00+01:00\nupdated: 2025-03-01T00:00:00+01:00\nimage: cover.jpg\ntags:\n  - x',
+  'เนื้อหา ![รูป](photo.jpg)'
+)
+post(
+  'dev/2025-01-01-a/index.en.md',
+  "title: Original\ndescription: In English\ntranslated: '2025-02-01'",
+  'Body ![Photo](photo.jpg)'
+)
+post(
+  '2025-01-02-b/index.md',
+  'title: B\nlang: en\ndescription: d\ndate: 2025-01-02T00:00:00+01:00'
+)
+post(
+  '2025-01-02-b/index.th.md',
+  'title: บี\ndescription: d\ntranslator: machine'
+)
+const cwd = process.cwd()
+process.chdir(site)
+try {
+  const a = getAllPosts().find((item) => item.file.id === 'dev/2025-01-01-a')
+  assert.ok(a, 'the original is listed')
+  assert.equal(getAllPosts().length, 2, 'translations are not listed as posts')
+  assert.deepStrictEqual(
+    a.versions.map((version) => [version.lang, version.path, version.indexed]),
+    [
+      ['th', '/posts/dev/2025-01-01-a/', true],
+      ['en', '/posts/dev/2025-01-01-a/en/', true]
+    ]
+  )
+  assert.equal(a.translation, null)
+
+  const en = getPostVersion(['dev', '2025-01-01-a', 'en'], true)
+  assert.ok(en?.translation, 'the translation is found by its route')
+  assert.equal(en.lang, 'en')
+  assert.equal(en.path, '/posts/dev/2025-01-01-a/en/')
+  assert.equal(en.properties.title, 'Original')
+  assert.equal(en.properties.date, a.properties.date, 'date from the original')
+  assert.deepStrictEqual(en.properties.tags, ['x'], 'tags from the original')
+  assert.equal(en.properties.image, 'cover.jpg', 'cover from the original')
+  assert.equal(en.file.category, 'dev')
+  assert.equal(en.translation.originalPath, '/posts/dev/2025-01-01-a/')
+  assert.equal(en.translation.stale, true, 'updated after it was translated')
+  assert.match(
+    en.content ?? '',
+    /\/posts\/dev\/2025-01-01-a\/photo\.jpg/,
+    "images resolve against the original's folder"
+  )
+  assert.equal(versionFor(a, 'en').path, '/posts/dev/2025-01-01-a/en/')
+  assert.equal(versionFor(a).path, '/posts/dev/2025-01-01-a/')
+
+  const b = getAllPosts().find((item) => item.file.id === '2025-01-02-b')
+  assert.ok(b)
+  assert.equal(
+    b.versions[1].indexed,
+    false,
+    'a machine translation is out of search'
+  )
+  assert.equal(
+    versionFor(b, 'th').path,
+    '/posts/2025-01-02-b/',
+    'lists skip it'
+  )
+  const th = getPostVersion(['2025-01-02-b', 'th'])
+  assert.equal(th?.translation?.translator, 'machine')
+  assert.equal(th?.translation?.stale, false, 'no dates, never stale')
+  assert.equal(
+    getPostVersion(['2025-01-02-b', 'en']),
+    null,
+    "the original's own language"
+  )
+} finally {
+  process.chdir(cwd)
+  fs.rmSync(site, { recursive: true, force: true })
+}
+
 fs.rmSync(root, { recursive: true, force: true })
-console.log('translations.check: the translation check catches every case')
+console.log(
+  'translations.check: the translation check catches every case and the loader merges translations'
+)

@@ -11,6 +11,7 @@
 import { execFileSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
+import { pathToFileURL } from 'url'
 import { DateTime } from 'luxon'
 
 import { TRANSLATION_FILE, readFrontMatter } from '../libs/blog'
@@ -20,9 +21,9 @@ import { LANGUAGE_CODES, isLang, isTranslator } from '../libs/i18n'
 // with the lists, tags and ride pages, which only read the original
 const INHERITED = ['date', 'updated', 'tags', 'image']
 
+// yaml keeps dates as strings, so a date is an ISO string
 const isDate = (value: unknown) =>
-  (typeof value === 'string' && DateTime.fromISO(value).isValid) ||
-  value instanceof Date
+  typeof value === 'string' && DateTime.fromISO(value).isValid
 
 /** Every folder under `root`, with the files directly in it */
 const walk = (root: string): { dir: string; files: string[] }[] => {
@@ -103,14 +104,11 @@ export const findTranslationProblems = (root: string) => {
           problems.push(`${where}: ${key} comes from index.md, remove it here`)
         }
       }
-      if (properties.translated !== undefined) {
-        if (!isDate(properties.translated)) {
-          problems.push(`${where}: translated is not a date`)
-        } else if (typeof properties.translated !== 'string') {
-          problems.push(
-            `${where}: quote the translated date ("2026-01-04") so it stays text`
-          )
-        }
+      if (
+        properties.translated !== undefined &&
+        !isDate(properties.translated)
+      ) {
+        problems.push(`${where}: translated is not a date`)
       }
       if (
         properties.translator !== undefined &&
@@ -157,7 +155,7 @@ const printStatus = (root: string) => {
   if (count === 0) console.log('No translations yet')
 }
 
-if (process.argv[1]?.endsWith('translations.ts')) {
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const root = path.join(process.cwd(), 'contents', 'posts')
   if (process.argv.includes('--check')) {
     const problems = findTranslationProblems(root)

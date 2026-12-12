@@ -1,7 +1,7 @@
 @layer components {
   /* a quiet ruled line under the post's head rule, at the text measure */
   .translation-notice {
-    @apply mt-0 mb-6 border-b border-border pb-3 text-[15px];
+    @apply mt-0 mb-6 border-b border-border pb-3 text-sm;
     max-width: 42rem;
   }
 
