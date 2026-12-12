@@ -29,7 +29,7 @@ export const isTranslator = (value: unknown): value is Translator =>
 const LANGUAGE_NAME: Record<Lang, Record<Lang, string>> = {
   th: { th: 'ภาษาไทย', en: 'ภาษาอังกฤษ', nl: 'ภาษาดัตช์' },
   en: { th: 'Thai', en: 'English', nl: 'Dutch' },
-  nl: { th: 'Thai', en: 'Engels', nl: 'Nederlands' }
+  nl: { th: 'Thais', en: 'Engels', nl: 'Nederlands' }
 }
 
 const formatDate = (timestamp: number) =>
