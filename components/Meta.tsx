@@ -28,6 +28,12 @@ interface GetMetadataParams {
   article?: ArticleParams
   // Pure listings that duplicate another page stay out of search results
   noindex?: boolean
+  // og:locale of the page's own language (th_TH, en_US), when it is known
+  // rather than guessed from the text
+  locale?: string
+  alternateLocales?: string[]
+  // hreflang links: language code (or x-default) to site path
+  languages?: Record<string, string>
 }
 
 export const getMetadata = ({
@@ -37,7 +43,10 @@ export const getMetadata = ({
   description,
   image,
   article,
-  noindex
+  noindex,
+  locale,
+  alternateLocales,
+  languages
 }: GetMetadataParams): Metadata => {
   const canonical = path === undefined ? undefined : pageUrl(url, path)
   const pageImage = image ?? defaultImage(url, title)
@@ -66,7 +75,10 @@ export const getMetadata = ({
       description,
       ...(canonical ? { url: canonical } : null),
       siteName: SITE_NAME,
-      locale: ogLocale(`${title} ${description}`),
+      locale: locale ?? ogLocale(`${title} ${description}`),
+      ...(alternateLocales && alternateLocales.length > 0
+        ? { alternateLocale: alternateLocales }
+        : null),
       images,
       ...(article
         ? {
@@ -91,6 +103,16 @@ export const getMetadata = ({
     },
     alternates: {
       ...(canonical ? { canonical } : null),
+      ...(languages
+        ? {
+            languages: Object.fromEntries(
+              Object.entries(languages).map(([lang, pathname]) => [
+                lang,
+                pageUrl(url, pathname)
+              ])
+            )
+          }
+        : null),
       types: {
         'application/atom+xml': [
           { title: '@llun', url: `${url}/feeds/atom.xml` }

@@ -137,3 +137,5 @@
 @import '../../components/PageHead.css';
 @import '../../components/Breadcrumbs.css';
 @import '../../components/Pager.css';
+@import '../../components/LanguageSwitch.css';
+@import '../../components/TranslationNotice.css';

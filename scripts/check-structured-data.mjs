@@ -68,6 +68,9 @@ const expectedTypes = (pagePath) => {
 
 const problems = []
 let images = 0
+// BlogPosting nodes by @id, to check that translations and originals name
+// each other
+const postings = new Map()
 const pages = walk(outDir).filter(
   (file) =>
     file.endsWith('index.html') &&
@@ -112,6 +115,9 @@ for (const file of pages) {
     }
   }
   for (const node of nodes) {
+    if (node['@type'] === 'BlogPosting' && node['@id']) {
+      postings.set(node['@id'], { node, pagePath })
+    }
     for (const property of REQUIRED[node['@type']] ?? []) {
       const value = node[property]
       if (
@@ -134,6 +140,29 @@ for (const file of pages) {
       } catch {
         problems.push(`${pagePath}: ${node['@type']} image ${image} is invalid`)
       }
+    }
+  }
+}
+
+// A translation names its original (translationOfWork), and an original
+// names each translation in search (workTranslation), which must name it back
+const idOf = (reference) =>
+  typeof reference === 'string' ? reference : reference?.['@id']
+for (const [id, { node, pagePath }] of postings) {
+  const original = idOf(node.translationOfWork)
+  if (node.translationOfWork && !postings.has(original)) {
+    problems.push(`${pagePath}: translationOfWork ${original} is not a post`)
+  }
+  for (const reference of [node.workTranslation ?? []].flat()) {
+    const translation = postings.get(idOf(reference))
+    if (!translation) {
+      problems.push(
+        `${pagePath}: workTranslation ${idOf(reference)} is not a post`
+      )
+    } else if (idOf(translation.node.translationOfWork) !== id) {
+      problems.push(
+        `${pagePath}: ${translation.pagePath} does not name this post as its original`
+      )
     }
   }
 }

@@ -109,6 +109,57 @@ try {
   assert.equal(malformed.status, 1)
   assert.ok(malformed.output.includes('is invalid'), malformed.output)
 
+  // An original and its translation name each other
+  const posting = (pathname, extra) => ({
+    '@type': 'BlogPosting',
+    '@id': `${site}${pathname}#post`,
+    headline: 'Post',
+    description: 'A post',
+    datePublished: '2025-01-01',
+    dateModified: '2025-01-01',
+    author: { '@id': `${site}/#person` },
+    image: here,
+    mainEntityOfPage: { '@id': `${site}${pathname}` },
+    keywords: [],
+    inLanguage: 'th',
+    ...extra
+  })
+  const translated = (originalExtra, translationExtra) => {
+    check(here)
+    write('posts/a/index.html', [posting('/posts/a/', originalExtra)])
+    write('posts/a/en/index.html', [posting('/posts/a/en/', translationExtra)])
+    const result = run()
+    fs.rmSync(path.join(out, 'posts'), { recursive: true })
+    return result
+  }
+  const toOriginal = { translationOfWork: { '@id': `${site}/posts/a/#post` } }
+  const toTranslation = {
+    workTranslation: [{ '@id': `${site}/posts/a/en/#post` }]
+  }
+  assert.equal(translated(toTranslation, toOriginal).status, 0)
+  // An unreviewed machine translation names its original, but not back
+  assert.equal(translated({}, toOriginal).status, 0)
+  const oneWay = translated(toTranslation, {})
+  assert.equal(oneWay.status, 1)
+  assert.ok(
+    oneWay.output.includes(
+      '/posts/a: /posts/a/en does not name this post as its original'
+    ),
+    oneWay.output
+  )
+  const dangling = translated(
+    {},
+    {
+      translationOfWork: { '@id': `${site}/posts/b/#post` }
+    }
+  )
+  assert.ok(
+    dangling.output.includes(
+      `/posts/a/en: translationOfWork ${site}/posts/b/#post is not a post`
+    ),
+    dangling.output
+  )
+
   // No image anywhere: only the album page is left, and it need not name one
   check()
   fs.rmSync(path.join(out, 'index.html'))

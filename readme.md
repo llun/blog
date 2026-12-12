@@ -75,6 +75,12 @@ yarn images
 # Check out/ for internal links that 404 and share images (og:image, twitter:image) that are missing (runs after export)
 yarn check-links
 
+# Check translated posts (index.<lang>.md) before the export builds (runs first in export)
+yarn check-translations
+
+# List translations whose original changed after them
+yarn translations:status
+
 # Check the JSON-LD on every exported page and that its images are in out/ (runs after export)
 yarn check-structured-data
 
@@ -89,6 +95,26 @@ Every page carries schema.org JSON-LD built in `libs/structuredData.ts`: `BlogPo
 `BLOG_OFFLINE=1 yarn export` builds without calling iCloud or Google Photos (albums render with no photos), for machines that cannot reach them.
 
 `NEXT_PUBLIC_MAPBOX_PUBLIC_KEY` must be present in `.env.local` before starting the dev server. Without it the Mapbox token resolves to an empty string and every page with a map - the ride pages - throws `An API access token is required to use Mapbox GL` at runtime and fails to render. Next.js inlines `NEXT_PUBLIC_*` values at build time, so restart `yarn dev` after adding it.
+
+## Translated posts
+
+A post can have a version in another language. Its `index.md` is always the original, and its `lang` (`th` or `en`) says which language that is. A translation is `index.<lang>.md` in the same folder, built at `/posts/<id>/<lang>/` (for example `contents/posts/dev/2021-08-08-DSM7-vhost/index.en.md` is `/posts/dev/2021-08-08-DSM7-vhost/en/`). It uses the original's images in `public/posts/<id>/`, written the same way (`![alt](photo.jpg)`).
+
+```yaml
+---
+title: DSM7 vhost
+description: Where DSM7 now keeps its vhost config
+translated: '2026-12-12' # the day it last matched the original
+translator: machine # author (default), machine or machine-reviewed
+---
+```
+
+- Date, `updated`, tags, cover `image` and category come from the original; the translation sets none of them. Lists, tags, ride pages and feeds show each post once, as its original, with `+EN` or `+TH` beside the title when there is another version.
+- The post shows a ไทย | English switch under the title. Each version is its own page with its own canonical URL, linked by `hreflang` (x-default is the original), listed in the sitemap, and marked as a translation of the original in its JSON-LD.
+- When you edit an original after translating it, set `updated:` on the original. A translation whose `translated` date is older then shows "The original was updated on ..., after this translation", in its own language, until you update it and its `translated` date. `yarn translations:status` lists translations whose original has newer commits.
+- `translator: machine` adds "Machine-translated from ..." and keeps the page out of search (noindex, no hreflang, not in the sitemap). Change it to `machine-reviewed` once you have read it.
+- `yarn export` starts with `yarn check-translations`, which fails on a translation the blog would drop or mis-link: no original, the original's own language, an unknown language, a missing title or description, or a field that belongs to the original.
+- Removing a translation later: the deploy never deletes from S3, so also delete `posts/<id>/<lang>/` and its slashless redirect object there.
 
 ## Gallery
 
