@@ -326,12 +326,14 @@ export const getPostVersion = (
   )
 }
 
-/** The newest `translated` date among a post's translations, or NaN */
+/** The newest `translated` date among a post's translations in search, or NaN */
 export const latestTranslation = (post: Post) => {
   const directory = path.join(POSTS_ROOT(), ...post.file.id.split('/'))
   let latest = Number.NaN
+  // Only translations in search: an unreviewed machine translation does not
+  // move the original's lastmod
   for (const version of post.versions) {
-    if (version.original) continue
+    if (version.original || !version.indexed) continue
     try {
       const { properties } = readFrontMatter(
         path.join(directory, `index.${version.lang}.md`)
