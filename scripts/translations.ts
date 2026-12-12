@@ -111,6 +111,21 @@ export const findTranslationProblems = (root: string) => {
         problems.push(`${where}: translated is not a date`)
       }
       if (
+        properties.translatedWith !== undefined &&
+        (typeof properties.translatedWith !== 'string' ||
+          !properties.translatedWith.trim())
+      ) {
+        problems.push(`${where}: translatedWith must name the AI or service`)
+      }
+      if (
+        properties.translator === 'author' &&
+        properties.translatedWith !== undefined
+      ) {
+        problems.push(
+          `${where}: translator author with translatedWith; use machine or machine-reviewed`
+        )
+      }
+      if (
         properties.translator !== undefined &&
         !isTranslator(properties.translator)
       ) {

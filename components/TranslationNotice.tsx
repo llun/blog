@@ -10,12 +10,20 @@ interface Props {
 }
 
 // One ruled line above a translation's body, in the translation's language:
-// the original changed after it was translated, or a machine translated it.
-// An up-to-date translation by the author shows nothing.
+// who translated it when the author did not (naming the translatedWith
+// source), and whether the original changed after it was translated. An
+// up-to-date translation by the author shows nothing.
 const TranslationNotice = ({ lang, translation }: Props) => {
   const text = translationText(lang, translation.originalLang)
   const lines = [
-    ...(translation.translator === 'machine' ? [text.machine] : []),
+    ...(translation.translator === 'author'
+      ? []
+      : [
+          text.machine(
+            translation.source,
+            translation.translator === 'machine-reviewed'
+          )
+        ]),
     ...(translation.stale ? [text.stale(translation.originalUpdated)] : [])
   ]
   if (lines.length === 0) return null

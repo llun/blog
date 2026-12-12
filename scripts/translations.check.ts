@@ -70,6 +70,19 @@ write(
   '2025-02-05-fields/index.en.md',
   'description: 1\nlang: th\ntranslated: soon\ntranslator: robot'
 )
+original('2025-02-08-source')
+write(
+  '2025-02-08-source/index.en.md',
+  'title: T\ndescription: d\ntranslator: author\ntranslatedWith: DeepL'
+)
+expectProblem('2025-02-08-source', /translator author with translatedWith/)
+original('2025-02-09-empty-source')
+write(
+  '2025-02-09-empty-source/index.en.md',
+  "title: T\ndescription: d\ntranslatedWith: ''"
+)
+expectProblem('2025-02-09-empty-source', /translatedWith must name/)
+
 for (const pattern of [
   /needs a title/,
   /needs a description/,
@@ -107,12 +120,17 @@ post(
   'Body ![Photo](photo.jpg)'
 )
 post(
+  'dev/2025-01-01-a/index.nl.md',
+  'title: Origineel\ndescription: In het Nederlands\ntranslatedWith: DeepL',
+  'Tekst'
+)
+post(
   '2025-01-02-b/index.md',
   'title: B\nlang: en\ndescription: d\ndate: 2025-01-02T00:00:00+01:00'
 )
 post(
   '2025-01-02-b/index.th.md',
-  'title: บี\ndescription: d\ntranslator: machine'
+  'title: บี\ndescription: d\ntranslatedWith: DeepL'
 )
 const cwd = process.cwd()
 process.chdir(site)
@@ -124,7 +142,8 @@ try {
     a.versions.map((version) => [version.lang, version.path, version.indexed]),
     [
       ['th', '/posts/dev/2025-01-01-a/', true],
-      ['en', '/posts/dev/2025-01-01-a/en/', true]
+      ['en', '/posts/dev/2025-01-01-a/en/', true],
+      ['nl', '/posts/dev/2025-01-01-a/nl/', false]
     ]
   )
   assert.equal(a.translation, null)
@@ -147,6 +166,9 @@ try {
   )
   assert.equal(versionFor(a, 'en').path, '/posts/dev/2025-01-01-a/en/')
   assert.equal(versionFor(a).path, '/posts/dev/2025-01-01-a/')
+  const nl = getPostVersion(['dev', '2025-01-01-a', 'nl'])
+  assert.equal(nl?.lang, 'nl')
+  assert.equal(nl?.translation?.source, 'DeepL')
 
   const b = getAllPosts().find((item) => item.file.id === '2025-01-02-b')
   assert.ok(b)
@@ -161,7 +183,14 @@ try {
     'lists skip it'
   )
   const th = getPostVersion(['2025-01-02-b', 'th'])
-  assert.equal(th?.translation?.translator, 'machine')
+  assert.equal(
+    th?.translation?.translator,
+    'machine',
+    'a named source is machine'
+  )
+  assert.equal(th?.translation?.source, 'DeepL')
+  assert.equal(en.translation.source, null)
+  assert.equal(en.translation.translator, 'author')
   assert.equal(th?.translation?.stale, false, 'no dates, never stale')
   assert.equal(
     getPostVersion(['2025-01-02-b', 'en']),

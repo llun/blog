@@ -98,7 +98,7 @@ Every page carries schema.org JSON-LD built in `libs/structuredData.ts`: `BlogPo
 
 ## Translated posts
 
-A post can have a version in another language. Its `index.md` is always the original, and its `lang` (`th` or `en`) says which language that is. A translation is `index.<lang>.md` in the same folder, built at `/posts/<id>/<lang>/` (for example `contents/posts/dev/2021-08-08-DSM7-vhost/index.en.md` is `/posts/dev/2021-08-08-DSM7-vhost/en/`). It uses the original's images in `public/posts/<id>/`, written the same way (`![alt](photo.jpg)`).
+A post can have a version in another language. Its `index.md` is always the original, and its `lang` says which language that is. The languages are Thai (`th`), English (`en`) and Dutch (`nl`), listed in `libs/i18n.ts` with their switch labels and notice text. A translation is `index.<lang>.md` in the same folder, built at `/posts/<id>/<lang>/` (for example `contents/posts/dev/2021-08-08-DSM7-vhost/index.en.md` is `/posts/dev/2021-08-08-DSM7-vhost/en/`). It uses the original's images in `public/posts/<id>/`, written the same way (`![alt](photo.jpg)`).
 
 ```yaml
 ---
@@ -106,13 +106,15 @@ title: DSM7 vhost
 description: Where DSM7 now keeps its vhost config
 translated: '2026-12-12' # the day it last matched the original
 translator: machine # author (default), machine or machine-reviewed
+translatedWith: Claude Opus 5.5 # the AI or service that translated it
 ---
 ```
 
 - Date, `updated`, tags, cover `image` and category come from the original; the translation sets none of them. Lists, tags, ride pages and feeds show each post once, as its original, with `+EN` or `+TH` in the tag box when there is another version.
-- The post shows a ไทย | English switch at the end of the date line under the title. Each version is its own page with its own canonical URL, linked by `hreflang` (x-default is the original), listed in the sitemap, and marked as a translation of the original in its JSON-LD.
+- The post shows a language switch (ไทย | English | Nederlands, for the versions it has) at the end of the date line under the title. Each version is its own page with its own canonical URL, linked by `hreflang` (x-default is the original), listed in the sitemap, and marked as a translation of the original in its JSON-LD.
 - When you edit an original after translating it, set `updated:` on the original. A translation whose `translated` date is older then shows "The original was updated on ..., after this translation", in its own language, until you update it and its `translated` date. A translation without a `translated` date never shows it. `yarn translations:status` lists translations whose original has newer commits.
-- `translator: machine` adds "Machine-translated from ..." and keeps the page out of search (noindex, no hreflang, not in the sitemap). Change it to `machine-reviewed` once you have read it.
+- `translatedWith` names the AI or translation service. The page then says so under the title, in its own language: "Translated from Thai with Claude Opus 5.5, not written by the author." A translation with `translatedWith` and no `translator` counts as `machine`.
+- `translator: machine` (or `translatedWith` alone) keeps the page out of search: noindex, no hreflang, not in the sitemap. Change it to `machine-reviewed` once you have read it. The note stays, as "checked but not written by the author"; without `translatedWith` it reads "Machine-translated from ...".
 - `yarn export` starts with `yarn check-translations`, which fails on a translation the blog would drop or mis-link: no original, the original's own language, an unknown language, a missing title or description, or a field that belongs to the original.
 - Removing a translation later: the deploy never deletes from S3, so also delete `posts/<id>/<lang>/` and its slashless redirect object there.
 

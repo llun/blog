@@ -24,6 +24,9 @@ interface PostProperties {
   // the original, and who wrote it
   translated?: string
   translator?: string
+  // What made the translation (an AI model, a translation service), named
+  // on the page so readers know the author did not write it
+  translatedWith?: string
 }
 
 interface PostFile {
@@ -49,6 +52,8 @@ export interface TranslationState {
   originalLang: Lang
   originalPath: string
   translator: Translator
+  // The `translatedWith` source, e.g. "Claude Opus 5.5" or "DeepL"
+  source: string | null
   // The original's `updated` is later than this translation's `translated`
   stale: boolean
   originalUpdated: number
@@ -134,8 +139,20 @@ const declaredLang = (properties: PostProperties, body: string): Lang =>
     ? properties.lang
     : (getTextLang(`${properties.title} ${body.slice(0, 4000)}`) ?? 'en')
 
-const translatorOf = (value: unknown): Translator =>
-  isTranslator(value) ? value : 'author'
+// A translation that names a source (translatedWith) is a machine one unless
+// it says otherwise; with neither, the author wrote it
+const translatorOf = (properties: Record<string, unknown>): Translator =>
+  isTranslator(properties.translator)
+    ? properties.translator
+    : sourceOf(properties)
+      ? 'machine'
+      : 'author'
+
+const sourceOf = (properties: Record<string, unknown>) =>
+  typeof properties.translatedWith === 'string' &&
+  properties.translatedWith.trim()
+    ? properties.translatedWith.trim()
+    : null
 
 /**
  * The versions of the post in `directory`: its original, then each readable
@@ -166,7 +183,7 @@ const readVersions = (
     try {
       const { properties } = readFrontMatter(file)
       if (typeof properties.title !== 'string') continue
-      const translator = translatorOf(properties.translator)
+      const translator = translatorOf(properties)
       versions.push({
         lang,
         title: properties.title,
@@ -260,7 +277,8 @@ export const parseTranslation = (
       typeof raw.translated === 'string' ? raw.translated : undefined
     )
     const originalUpdated = toMillis(original.properties.updated)
-    const translator = translatorOf(raw.translator)
+    const translator = translatorOf(raw)
+    const source = sourceOf(raw)
     const post: Post = {
       ...original,
       properties: {
@@ -270,7 +288,8 @@ export const parseTranslation = (
         lang,
         translated:
           typeof raw.translated === 'string' ? raw.translated : undefined,
-        translator
+        translator,
+        translatedWith: source ?? undefined
       },
       lang,
       path: version.path,
@@ -278,6 +297,7 @@ export const parseTranslation = (
         originalLang: original.lang,
         originalPath: original.path,
         translator,
+        source,
         // Only when both dates are known: a translation with no
         // `translated` date is not assumed to be behind
         stale:
