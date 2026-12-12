@@ -109,6 +109,112 @@ try {
   assert.equal(malformed.status, 1)
   assert.ok(malformed.output.includes('is invalid'), malformed.output)
 
+  // An original and its translation name each other
+  const posting = (pathname, extra) => ({
+    '@type': 'BlogPosting',
+    '@id': `${site}${pathname}#post`,
+    headline: 'Post',
+    description: 'A post',
+    datePublished: '2025-01-01',
+    dateModified: '2025-01-01',
+    author: { '@id': `${site}/#person` },
+    image: here,
+    mainEntityOfPage: { '@id': `${site}${pathname}` },
+    keywords: [],
+    inLanguage: 'th',
+    ...extra
+  })
+  const translated = (originalExtra, translationExtra) => {
+    check(here)
+    write('posts/a/index.html', [posting('/posts/a/', originalExtra)])
+    write('posts/a/en/index.html', [posting('/posts/a/en/', translationExtra)])
+    const result = run()
+    fs.rmSync(path.join(out, 'posts'), { recursive: true })
+    return result
+  }
+  const toOriginal = { translationOfWork: { '@id': `${site}/posts/a/#post` } }
+  const toTranslation = {
+    workTranslation: [{ '@id': `${site}/posts/a/en/#post` }]
+  }
+  assert.equal(translated(toTranslation, toOriginal).status, 0)
+  // An unreviewed machine translation names its original, but not back
+  assert.equal(translated({}, toOriginal).status, 0)
+  const oneWay = translated(toTranslation, {})
+  assert.equal(oneWay.status, 1)
+  assert.ok(
+    oneWay.output.includes(
+      '/posts/a: /posts/a/en does not name this post as its original'
+    ),
+    oneWay.output
+  )
+  const dangling = translated(
+    {},
+    {
+      translationOfWork: { '@id': `${site}/posts/b/#post` }
+    }
+  )
+  assert.ok(
+    dangling.output.includes(
+      `/posts/a/en: translationOfWork ${site}/posts/b/#post is not a post`
+    ),
+    dangling.output
+  )
+
+  // hreflang links: each version names the same set, itself included
+  const withHead = (file, links, extra = '') => {
+    const full = path.join(out, file)
+    const html = fs.readFileSync(full, 'utf8')
+    fs.writeFileSync(
+      full,
+      `<head>${extra}${links
+        .map(
+          ([lang, href]) =>
+            `<link rel="alternate" hrefLang="${lang}" href="${site}${href}"/>`
+        )
+        .join('')}</head>${html}`
+    )
+  }
+  const set = [
+    ['th', '/posts/a/'],
+    ['en', '/posts/a/en/'],
+    ['x-default', '/posts/a/']
+  ]
+  const hreflang = (originalLinks, translationLinks, extra) => {
+    check(here)
+    write('posts/a/index.html', [posting('/posts/a/', toTranslation)])
+    write('posts/a/en/index.html', [posting('/posts/a/en/', toOriginal)])
+    withHead('posts/a/index.html', originalLinks)
+    withHead('posts/a/en/index.html', translationLinks, extra)
+    const result = run()
+    fs.rmSync(path.join(out, 'posts'), { recursive: true })
+    return result
+  }
+  assert.equal(hreflang(set, set).status, 0)
+  const partial = hreflang(set, set.slice(1))
+  assert.ok(
+    partial.output.includes(
+      '/posts/a: hreflang en /posts/a/en lists a different set'
+    ),
+    partial.output
+  )
+  assert.ok(
+    hreflang(set, []).output.includes(
+      '/posts/a: hreflang en /posts/a/en has no hreflang links back'
+    )
+  )
+  assert.ok(
+    hreflang(set.slice(0, 2), set.slice(0, 2)).output.includes(
+      '/posts/a: hreflang links have no x-default'
+    )
+  )
+  assert.ok(
+    hreflang(
+      set,
+      set,
+      '<meta name="robots" content="noindex, follow"/>'
+    ).output.includes('/posts/a/en: noindex page has hreflang links')
+  )
+
   // No image anywhere: only the album page is left, and it need not name one
   check()
   fs.rmSync(path.join(out, 'index.html'))
@@ -123,4 +229,6 @@ try {
 } finally {
   fs.rmSync(out, { recursive: true })
 }
-console.log('check-structured-data: the image check catches a missing image')
+console.log(
+  'check-structured-data: the image, translation and hreflang checks catch their cases'
+)

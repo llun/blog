@@ -68,6 +68,15 @@ const expectedTypes = (pagePath) => {
 
 const problems = []
 let images = 0
+// BlogPosting nodes by @id, to check that translations and originals name
+// each other
+const postings = new Map()
+// hreflang sets by page path
+const hreflangs = new Map()
+const HREFLANG =
+  /<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhrefLang="([^"]+)")(?=[^>]*\bhref="([^"]+)")[^>]*>/gi
+const sitePath = (url) =>
+  new URL(url, SITE_ORIGINS[0]).pathname.replace(/\/$/, '') || '/'
 const pages = walk(outDir).filter(
   (file) =>
     file.endsWith('index.html') &&
@@ -83,6 +92,17 @@ for (const file of pages) {
       .filter(Boolean)
       .join('/')
   const html = fs.readFileSync(file, 'utf8')
+  const head = html.slice(0, html.indexOf('</head>') + 1 || undefined)
+  const links = [...head.matchAll(HREFLANG)].map(([, lang, href]) => [
+    lang,
+    sitePath(href)
+  ])
+  if (links.length > 0) {
+    if (/<meta name="robots" content="noindex/i.test(head)) {
+      problems.push(`${pagePath}: noindex page has hreflang links`)
+    }
+    hreflangs.set(pagePath, new Map(links))
+  }
   const blocks = [
     ...html.matchAll(
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g
@@ -112,6 +132,9 @@ for (const file of pages) {
     }
   }
   for (const node of nodes) {
+    if (node['@type'] === 'BlogPosting' && node['@id']) {
+      postings.set(node['@id'], { node, pagePath })
+    }
     for (const property of REQUIRED[node['@type']] ?? []) {
       const value = node[property]
       if (
@@ -134,6 +157,55 @@ for (const file of pages) {
       } catch {
         problems.push(`${pagePath}: ${node['@type']} image ${image} is invalid`)
       }
+    }
+  }
+}
+
+// Every page in an hreflang set names itself, an x-default, and the same set
+// as each page it links to
+const describe = (set) =>
+  JSON.stringify([...set].sort(([a], [b]) => a.localeCompare(b)))
+for (const [pagePath, set] of hreflangs) {
+  if (![...set.values()].includes(pagePath)) {
+    problems.push(`${pagePath}: hreflang links do not include the page itself`)
+  }
+  if (!set.has('x-default')) {
+    problems.push(`${pagePath}: hreflang links have no x-default`)
+  }
+  for (const [lang, target] of set) {
+    if (lang === 'x-default' || target === pagePath) continue
+    const back = hreflangs.get(target)
+    if (!back) {
+      problems.push(
+        `${pagePath}: hreflang ${lang} ${target} has no hreflang links back`
+      )
+    } else if (describe(back) !== describe(set)) {
+      problems.push(
+        `${pagePath}: hreflang ${lang} ${target} lists a different set`
+      )
+    }
+  }
+}
+
+// A translation names its original (translationOfWork), and an original
+// names each translation in search (workTranslation), which must name it back
+const idOf = (reference) =>
+  typeof reference === 'string' ? reference : reference?.['@id']
+for (const [id, { node, pagePath }] of postings) {
+  const original = idOf(node.translationOfWork)
+  if (node.translationOfWork && !postings.has(original)) {
+    problems.push(`${pagePath}: translationOfWork ${original} is not a post`)
+  }
+  for (const reference of [node.workTranslation ?? []].flat()) {
+    const translation = postings.get(idOf(reference))
+    if (!translation) {
+      problems.push(
+        `${pagePath}: workTranslation ${idOf(reference)} is not a post`
+      )
+    } else if (idOf(translation.node.translationOfWork) !== id) {
+      problems.push(
+        `${pagePath}: ${translation.pagePath} does not name this post as its original`
+      )
     }
   }
 }

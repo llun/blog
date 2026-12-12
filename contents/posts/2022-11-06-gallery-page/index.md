@@ -1,6 +1,6 @@
 ---
 title: Gallery Page
-lang: en
+lang: th
 description: หน้ารวมรูปแทนที่ Flickr ที่รูปทั้งหมดอยู่ใน Apple Photos และ Apple CDN
 image: card.jpg
 date: 2022-11-06T12:00:01+01:00

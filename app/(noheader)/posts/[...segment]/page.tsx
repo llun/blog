@@ -1,6 +1,5 @@
 import _ from 'lodash'
 import { Metadata } from 'next'
-import path from 'path'
 import React, { use } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -12,10 +11,19 @@ import { getMetadata } from '../../../../components/Meta'
 import Breadcrumbs from '../../../../components/Breadcrumbs'
 import { GalleryIcon } from '../../../../components/icons'
 import JsonLd from '../../../../components/JsonLd'
+import LanguageSwitch from '../../../../components/LanguageSwitch'
+import TranslationNotice from '../../../../components/TranslationNotice'
 import PageLink from '../../../../components/PageLink'
 import Pager from '../../../../components/Pager'
 import PostList from '../../../../components/PostList'
-import { Post, getAllPosts, getConfig, parsePost } from '../../../../libs/blog'
+import {
+  Post,
+  getAllPosts,
+  getConfig,
+  getPostVersion,
+  versionFor
+} from '../../../../libs/blog'
+import { LANGUAGES, translatedFromLabel } from '../../../../libs/i18n'
 import {
   Crumb,
   blogPosting,
@@ -43,19 +51,14 @@ const getPost = _.memoize(
     if (!segment.every(isSinglePathSegment)) {
       return null
     }
-
-    const config = getConfig()
-    const contentPath = path.join(
-      process.cwd(),
-      'contents',
-      'posts',
-      ...segment,
-      'index.md'
-    )
-    return parsePost(config, contentPath, true)
+    return getPostVersion(segment, true)
   },
   (segment: string[]) => JSON.stringify(segment)
 )
+
+// Only the originals and translations listed below exist; /posts/<id>/en/ on
+// an English original, or any other path, is a 404 in development too
+export const dynamicParams = false
 
 interface Props {
   params: Promise<{ segment: string[] }>
@@ -63,9 +66,14 @@ interface Props {
 
 export const generateStaticParams = async () => {
   const posts = getAllPosts()
-  return posts.map((post) => ({
-    segment: post.file.id.split('/')
-  }))
+  return posts.flatMap((post) =>
+    post.versions.map((version) => ({
+      segment: [
+        ...post.file.id.split('/'),
+        ...(version.original ? [] : [version.lang])
+      ]
+    }))
+  )
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -83,7 +91,7 @@ const getPostSeo = (post: Post) => {
     : firstImage
   return {
     url,
-    path: `/posts/${file.id}`,
+    path: post.path,
     title: pageTitle(
       properties.title,
       `${label} post, ${monthYear(post.timestamp)}`
@@ -117,7 +125,7 @@ const getPostCrumbs = (post: Post): Crumb[] => [
         }
       ]
     : []),
-  { name: post.properties.title, path: `/posts/${post.file.id}` }
+  { name: post.properties.title, path: post.path }
 ]
 
 export const generateMetadata = async ({
@@ -134,8 +142,29 @@ export const generateMetadata = async ({
     })
   }
 
+  // hreflang: every version in search, and x-default on the original. An
+  // unreviewed machine translation is noindex and left out of the set.
+  const indexed = post.versions.filter((version) => version.indexed)
+  const inSearch = indexed.some((version) => version.path === post.path)
+  const languages =
+    inSearch && indexed.length > 1
+      ? {
+          ...Object.fromEntries(
+            indexed.map((version) => [version.lang, version.path])
+          ),
+          'x-default': post.versions[0].path
+        }
+      : undefined
   return getMetadata({
     ...getPostSeo(post),
+    noindex: !inSearch,
+    locale: LANGUAGES[post.lang].locale,
+    alternateLocales: languages
+      ? indexed
+          .filter((version) => version.lang !== post.lang)
+          .map((version) => LANGUAGES[version.lang].locale)
+      : undefined,
+    languages,
     article: {
       publishedTime: toIsoDate(post.timestamp),
       modifiedTime: toIsoDate(post.modifiedTimestamp),
@@ -161,9 +190,14 @@ const PostPage = ({ params }: Props) => {
       other.file.id !== older?.file.id && other.file.id !== newer?.file.id
   )
   const countries = postCountries(post)
-  const lang = getTextLang(
-    `${properties.title} ${(content ?? '').slice(0, 4000)}`
-  )
+  const { lang } = post
+  // An original's English title on a Thai post stays unmarked (the page is
+  // English) as before; a translation's title is in its language
+  const titleLang = post.translation ? lang : getTextLang(properties.title)
+  // On a translation, links to other posts go to their version in the same
+  // language when they have one
+  const linkTo = (other: Post) =>
+    versionFor(other, post.translation ? lang : undefined)
   return (
     <main className="main-container">
       <JsonLd
@@ -182,27 +216,39 @@ const PostPage = ({ params }: Props) => {
 
       <Breadcrumbs crumbs={crumbs} />
       <header className="post-head">
-        <h1 className="post-title" lang={getTextLang(properties.title)}>
+        <h1 className="post-title" lang={titleLang}>
           {properties.title}
         </h1>
-        <p className="post-meta">
-          <time dateTime={properties.date}>
-            {DateTime.fromMillis(post.timestamp)
-              .setLocale('en-US')
-              .toFormat('dd LLL yyyy')}
-          </time>
-          {post.file.category && (
-            <span>
-              <PageLink
-                href={`/tags/${post.file.category}/`}
-                className="post-meta-link"
-              >
-                {post.file.category}
-              </PageLink>
-            </span>
-          )}
-        </p>
+        <div className="post-meta-row">
+          <p className="post-meta">
+            <time dateTime={properties.date}>
+              {DateTime.fromMillis(post.timestamp)
+                .setLocale('en-US')
+                .toFormat('dd LLL yyyy')}
+            </time>
+            {post.file.category && (
+              <span>
+                <PageLink
+                  href={`/tags/${post.file.category}/`}
+                  className="post-meta-link"
+                >
+                  {post.file.category}
+                </PageLink>
+              </span>
+            )}
+            {post.translation && (
+              <span lang="en">
+                {translatedFromLabel(post.translation.originalLang)}
+              </span>
+            )}
+          </p>
+          <LanguageSwitch versions={post.versions} current={post.path} />
+        </div>
       </header>
+
+      {post.translation && (
+        <TranslationNotice lang={lang} translation={post.translation} />
+      )}
 
       <div
         className="post-body prose"
@@ -243,15 +289,15 @@ const PostPage = ({ params }: Props) => {
           label="More posts"
           previous={
             older && {
-              href: `/posts/${older.file.id}/`,
-              title: older.properties.title
+              href: linkTo(older).path,
+              title: linkTo(older).title
             }
           }
           previousLabel="Older post"
           next={
             newer && {
-              href: `/posts/${newer.file.id}/`,
-              title: newer.properties.title
+              href: linkTo(newer).path,
+              title: linkTo(newer).title
             }
           }
           nextLabel="Newer post"
@@ -263,7 +309,10 @@ const PostPage = ({ params }: Props) => {
           <h2 id="post-related" className="page-section-title">
             Related posts
           </h2>
-          <PostList posts={related} />
+          <PostList
+            posts={related}
+            lang={post.translation ? lang : undefined}
+          />
         </section>
       )}
 

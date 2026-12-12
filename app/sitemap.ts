@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 
-import { getAllPosts, getConfig } from '../libs/blog'
+import { Post, getAllPosts, getConfig, latestTranslation } from '../libs/blog'
 import { getAllAlbums } from '../libs/gallery'
 import { generateStaticParams as generateTagParams } from './(header)/tags/[tag]/page'
 import { COUNTRY } from './(header)/tags/ride/countries'
@@ -68,6 +68,37 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
     albums.filter((album) => !album.section).map((album) => album.timestamp)
   )
 
+  // A post and each translation in search, linked to one another. The
+  // original's lastmod moves when a translation is added or updated, since
+  // its page gains the language switch and hreflang.
+  const postEntries = (post: Post): SitemapEntry[] => {
+    const versions = post.versions.filter((version) => version.indexed)
+    const translated = latestTranslation(post)
+    const alternates =
+      versions.length > 1
+        ? {
+            languages: {
+              ...Object.fromEntries(
+                versions.map((version) => [version.lang, url(version.path)])
+              ),
+              'x-default': url(post.path)
+            }
+          }
+        : undefined
+    return versions.map((version) => ({
+      url: url(version.path),
+      // 'updated' in front matter or the publish date, or the newest
+      // 'translated' date when that is later: every version of the post
+      // carries the same switch and hreflang set
+      lastModified: lastModified(
+        newestTimestamp([post.modifiedTimestamp, translated])
+      ),
+      changeFrequency: 'yearly' as const,
+      priority: 0.7,
+      ...(alternates ? { alternates } : null)
+    }))
+  }
+
   return dedupe([
     {
       url: url('/'),
@@ -116,13 +147,7 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
       changeFrequency: 'monthly',
       priority: 0.7
     })),
-    ...posts.map((post): SitemapEntry => ({
-      url: url(`/posts/${post.file.id}`),
-      // 'updated' in front matter, or the publish date
-      lastModified: lastModified(post.modifiedTimestamp),
-      changeFrequency: 'yearly',
-      priority: 0.7
-    })),
+    ...posts.flatMap(postEntries),
     ...albums.map((album): SitemapEntry => ({
       url: url(`/${album.section ?? 'gallery'}/${album.name}`),
       lastModified: lastModified(album.timestamp),
