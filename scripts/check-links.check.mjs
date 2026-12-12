@@ -72,10 +72,32 @@ try {
     malformed.output
   )
 
+  // A canonical or hreflang link to a page without its slash redirects
+  const slashless = run(
+    '<meta property="og:image" content="/card.jpg"/>' +
+      '<link rel="alternate" hrefLang="th" href="https://www.llun.me/birds/robin"/>'
+  )
+  assert.equal(slashless.status, 1)
+  assert.ok(
+    slashless.output.includes(
+      '/birds/robin/index.html: https://www.llun.me/birds/robin is missing its trailing slash'
+    ),
+    slashless.output
+  )
+  assert.equal(
+    run(
+      '<meta property="og:image" content="/card.jpg"/>' +
+        '<link rel="canonical" href="https://www.llun.me/birds/robin/"/>'
+    ).status,
+    0
+  )
+
   const blind = run('<p>No share image tags</p>')
   assert.equal(blind.status, 1)
   assert.ok(blind.output.includes('no og:image or twitter:image tag found'))
 } finally {
   fs.rmSync(out, { recursive: true })
 }
-console.log('check-links: the share image check catches a missing image')
+console.log(
+  'check-links: the share image and page link checks catch a missing image and slash'
+)

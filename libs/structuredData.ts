@@ -27,7 +27,6 @@ import {
   pageUrl,
   toIsoDate
 } from './seo'
-import { getTextLang } from './utils'
 
 /**
  * schema.org JSON-LD for the pages, rendered by components/JsonLd.tsx. Nodes
@@ -121,11 +120,17 @@ export const blogPosting = (
   description: string,
   image: PageImage
 ): BlogPosting => {
-  const url = pageUrl(origin, `/posts/${post.file.id}`)
+  const url = pageUrl(origin, post.path)
   const { properties } = post
+  const postingId = (pathname: string) => `${pageUrl(origin, pathname)}#post`
+  // Only versions that are in search are linked; an unreviewed machine
+  // translation names its original but is not named back
+  const translations = post.versions.filter(
+    (version) => !version.original && version.indexed
+  )
   return {
     '@type': 'BlogPosting',
-    '@id': `${url}#post`,
+    '@id': postingId(post.path),
     headline: properties.title,
     description,
     datePublished: toIsoDate(post.timestamp),
@@ -137,12 +142,20 @@ export const blogPosting = (
     url,
     isPartOf: { '@id': websiteId(origin) },
     keywords: properties.tags ?? [],
-    inLanguage:
-      properties.lang ??
-      getTextLang(
-        `${properties.title} ${(post.content ?? '').slice(0, 4000)}`
-      ) ??
-      'en'
+    inLanguage: post.lang,
+    ...(post.translation
+      ? {
+          translationOfWork: {
+            '@id': postingId(post.translation.originalPath)
+          }
+        }
+      : translations.length > 0
+        ? {
+            workTranslation: translations.map((version) => ({
+              '@id': postingId(version.path)
+            }))
+          }
+        : null)
   }
 }
 

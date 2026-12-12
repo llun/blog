@@ -75,6 +75,12 @@ yarn images
 # Check out/ for internal links that 404 and share images (og:image, twitter:image) that are missing (runs after export)
 yarn check-links
 
+# Check translated posts (index.<lang>.md) before the export builds (runs first in export)
+yarn check-translations
+
+# List translations whose original changed after them
+yarn translations:status
+
 # Check the JSON-LD on every exported page and that its images are in out/ (runs after export)
 yarn check-structured-data
 
@@ -89,6 +95,28 @@ Every page carries schema.org JSON-LD built in `libs/structuredData.ts`: `BlogPo
 `BLOG_OFFLINE=1 yarn export` builds without calling iCloud or Google Photos (albums render with no photos), for machines that cannot reach them.
 
 `NEXT_PUBLIC_MAPBOX_PUBLIC_KEY` must be present in `.env.local` before starting the dev server. Without it the Mapbox token resolves to an empty string and every page with a map - the ride pages - throws `An API access token is required to use Mapbox GL` at runtime and fails to render. Next.js inlines `NEXT_PUBLIC_*` values at build time, so restart `yarn dev` after adding it.
+
+## Translated posts
+
+A post can have a version in another language. Its `index.md` is always the original, and its `lang` says which language that is. The languages are Thai (`th`), English (`en`) and Dutch (`nl`), listed in `libs/i18n.ts` with their switch labels and notice text. A translation is `index.<lang>.md` in the same folder, built at `/posts/<id>/<lang>/` (for example `contents/posts/dev/2021-08-08-DSM7-vhost/index.en.md` is `/posts/dev/2021-08-08-DSM7-vhost/en/`). It uses the original's images in `public/posts/<id>/`, written the same way (`![alt](photo.jpg)`).
+
+```yaml
+---
+title: DSM7 vhost
+description: Where DSM7 now keeps its vhost config
+translated: '2026-12-12' # the day it last matched the original
+translator: machine # author (default), machine or machine-reviewed
+translatedWith: Claude Opus 5.5 # the AI or service that translated it
+---
+```
+
+- Date, `updated`, tags, cover `image` and category come from the original; the translation sets none of them. Lists, tags, ride pages and feeds show each post once, as its original, with `+EN` or `+TH` in the tag box when there is another version.
+- The post shows a language switch (ไทย | English | Nederlands, for the versions it has) at the end of the date line under the title. Each version is its own page with its own canonical URL, linked by `hreflang` (x-default is the original), listed in the sitemap, and marked as a translation of the original in its JSON-LD.
+- When you edit an original after translating it, set `updated:` on the original. A translation whose `translated` date is older then shows "The original was updated on ..., after this translation", in its own language, until you update it and its `translated` date. A translation without a `translated` date never shows it. `yarn translations:status` lists translations whose original has newer commits.
+- `translatedWith` names the AI or translation service. The page then says so under the title, in its own language: "Translated from Thai with Claude Opus 5.5, not written by the author." A translation with `translatedWith` and no `translator` counts as `machine`.
+- `translator: machine` (or `translatedWith` alone) keeps the page out of search: noindex, no hreflang, not in the sitemap. Change it to `machine-reviewed` once you have read it. The note stays, as "checked but not written by the author"; without `translatedWith` it reads "Machine-translated from ...".
+- `yarn export` starts with `yarn check-translations`, which fails on a translation the blog would drop or mis-link: no original, the original's own language, an unknown language, a missing title or description, or a field that belongs to the original.
+- Removing a translation later: the deploy never deletes from S3, so also delete `posts/<id>/<lang>/` and its slashless redirect object there.
 
 ## Gallery
 
@@ -195,6 +223,7 @@ The project has two deployment targets and both are live.
 **2. Vercel** - builds the same repository without `BLOG_EXPORT`, so `output: 'export'` stays off and `app/api/apple` is deployed as a real route handler. This is the only thing Vercel serves that the static site cannot do itself: the exported pages call it cross-origin at `https://next.llun.dev/api/apple/` (`libs/apple/media.ts`) to resolve iCloud shared album asset URLs, and the route restricts callers with the `ALLOW_ORIGINS` and `ALLOW_TOKEN_IDS` lists in `libs/config.ts`. In development the same code calls the local `/api/apple/` route instead. There is no `vercel.json` in the repository, so the Vercel side is configured in its dashboard rather than here.
 
 Architecture:
+
 - S3 buckets for storing all blog contents and images
 - GitHub stores original content
 - GitHub Actions builds and deploys on every push to master
@@ -209,6 +238,7 @@ Architecture:
 ### Required GitHub Secrets and Variables
 
 For the deployment workflow to work, configure these in your repository:
+
 - `NEXT_PUBLIC_MAPBOX_PUBLIC_KEY` (secret) - Mapbox public token, inlined into the site during the build step
 - `AWS_S3_BUCKET` (secret) - S3 bucket name for hosting
 - `AWS_DISTRIBUTION_ID` (secret) - CloudFront distribution ID

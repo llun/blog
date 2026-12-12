@@ -17,6 +17,10 @@
     @apply min-w-0 text-base text-foreground no-underline underline-offset-4 hover:underline md:text-[17px];
   }
 
+  .post-list-item-tags {
+    @apply flex justify-end gap-1.5;
+  }
+
   .post-list-item-tag {
     @apply border border-border px-1.5 py-1 font-mono text-xs uppercase leading-none tracking-wider text-muted-foreground;
   }

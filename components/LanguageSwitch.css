@@ -1,0 +1,32 @@
+@layer components {
+  /* the date line and, when a post has a translation, the language keys at
+     its end; the keys wrap under the date on a narrow screen */
+  .post-meta-row {
+    @apply mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2;
+  }
+
+  .post-meta-row > .post-meta {
+    @apply mt-0;
+  }
+
+  /* one bordered strip of square keys with the keycap bottom edge; the
+     language on screen is filled. Body type, not the mono meta type, so Thai
+     keeps its looped face */
+  .language-switch {
+    @apply inline-flex border border-border;
+  }
+
+  .language-switch-key {
+    @apply inline-flex h-8 items-center border-r border-border px-3 text-sm text-foreground no-underline hover:bg-accent;
+    /* each key carries the keycap edge, so the filled one keeps it too */
+    box-shadow: inset 0 -2px 0 var(--edge);
+  }
+
+  .language-switch-key:last-child {
+    @apply border-r-0;
+  }
+
+  .language-switch-key-active {
+    @apply bg-primary text-primary-foreground hover:bg-primary;
+  }
+}

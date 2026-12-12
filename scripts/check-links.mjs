@@ -78,7 +78,14 @@ const extractUrls = (html) => {
           if (url) urls.push({ url, isPageLink: false })
         }
       } else {
-        urls.push({ url: value, isPageLink: /^<a\b/i.test(tag) })
+        urls.push({
+          url: value,
+          // canonical and hreflang links name pages too, and must keep the
+          // slash the page lives under
+          isPageLink:
+            /^<a\b/i.test(tag) ||
+            /^<link\b[^>]*\brel=["'](canonical|alternate)["']/i.test(tag)
+        })
       }
     }
   }
