@@ -27,7 +27,7 @@ import Link from 'next/link'
 
 import { albumNeighbours } from '../libs/related'
 import AlbumList from './AlbumList'
-import BirdMap from './BirdMap'
+import BirdMapLoader from './BirdMapLoader'
 import Breadcrumbs from './Breadcrumbs'
 import JsonLd from './JsonLd'
 import Medias from './Medias'
@@ -252,7 +252,7 @@ export const albumPage = (section?: string) => {
               </div>
             </div>
             {hasBirdMap(album.name) && (
-              <BirdMap dataPath={`/birds/${album.name}.json`} />
+              <BirdMapLoader dataPath={`/birds/${album.name}.json`} />
             )}
             <section>
               <h2 className="album-section-title">Photos</h2>
