@@ -1,3 +1,4 @@
+import fs from 'fs'
 import { Metadata } from 'next'
 import Breadcrumbs from '../../../../../../components/Breadcrumbs'
 import JsonLd from '../../../../../../components/JsonLd'
@@ -43,11 +44,21 @@ const RideGallery = async ({ params }: Props) => {
   const { country } = await params
   const { name, rideStat, galleryToken } = COUNTRIES_DATA[country as COUNTRY]
 
-  const stream = await fetchStream(galleryToken)
-  const medias = withMediaInfo(
+  // MEASUREMENT ONLY (not for merge): real album data dumped on the Mac
+  const fixtureFile = process.env.BLOG_FIXTURES
+    ? `${process.env.BLOG_FIXTURES}/ride-${country}.json`
+    : null
+  const fixture =
+    fixtureFile && fs.existsSync(fixtureFile)
+      ? JSON.parse(fs.readFileSync(fixtureFile, 'utf8'))
+      : null
+  const stream = fixture
+    ? { partition: fixture.partition }
+    : await fetchStream(galleryToken)
+  const medias = fixture ? fixture.medias : withMediaInfo(
     `ride-${country}`,
     stream
-      ? getMediaList(stream).sort(
+      ? getMediaList(stream as never).sort(
           (first, second) => second.createdAt - first.createdAt
         )
       : []

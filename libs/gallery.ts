@@ -172,6 +172,16 @@ const loadAlbum = async (name: string): Promise<AlbumMedias | null> => {
     return null
   }
 
+  // MEASUREMENT ONLY (not for merge): real album data dumped on the Mac
+  const fixtures = process.env.BLOG_FIXTURES
+  if (fixtures) {
+    const file = path.join(fixtures, `album-${name}.json`)
+    if (fs.existsSync(file)) {
+      const { medias, partition } = JSON.parse(fs.readFileSync(file, 'utf8'))
+      return { album, medias, partition }
+    }
+  }
+
   if (BLOG_OFFLINE) return { album, medias: [], partition: 0 }
 
   const token = album.token
