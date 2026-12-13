@@ -6,6 +6,7 @@
 
   .logo-mark-glyph {
     @apply font-medium;
+    font-family: var(--font-logo), var(--font-sans);
     font-size: 13px;
     line-height: 1;
   }
