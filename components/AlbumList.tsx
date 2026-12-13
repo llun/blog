@@ -51,6 +51,7 @@ const AlbumList = ({
             <Link
               key={name}
               href={`${basePath}/${name}/`}
+              prefetch={false}
               className="gallery-card"
             >
               <picture>
