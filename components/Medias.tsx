@@ -2,7 +2,7 @@
 
 import cn from 'classnames'
 import { VideoIcon } from 'lucide-react'
-import React, { FC, useEffect, useRef, useState } from 'react'
+import React, { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { Media, getDescription } from '../libs/apple/media'
 
 import { MediaImage, getThumbnailUrl } from './MediaImage'
@@ -13,11 +13,20 @@ import { BatchSize, useMediaAssets } from './useMediaAssets'
 // into view
 const LoadAheadTiles = 10
 
+// Photos the page itself carries: the first two batches. The rest come from
+// the album's JSON file once the grid or the viewer needs them.
+export const InitialMedias = 2 * BatchSize
+
 interface Props {
   className?: string
   partition: number
   token: string
+  // The first photos of the album
   medias: Media[]
+  // Photos in the whole album
+  total: number
+  // JSON file with the whole album, fetched when needed
+  listUrl: string
 }
 
 const getLabel = (media: Media, index: number) => {
@@ -26,7 +35,38 @@ const getLabel = (media: Media, index: number) => {
   return `Open ${media.type === 'video' ? 'video' : 'photo'} ${index + 1}`
 }
 
-const Medias: FC<Props> = ({ partition, token, medias, className }) => {
+const Medias: FC<Props> = ({
+  partition,
+  token,
+  medias: initialMedias,
+  total,
+  listUrl,
+  className
+}) => {
+  const [medias, setMedias] = useState(initialMedias)
+  const listRequest = useRef<Promise<void> | null>(null)
+  // Fetches the whole album once. Photos the page already has keep their
+  // objects, so URLs fetched for them are not fetched again.
+  const loadAll = useCallback(() => {
+    if (medias.length >= total || listRequest.current) return
+    listRequest.current = fetch(listUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`${listUrl}: ${response.status}`)
+        return response.json() as Promise<Media[]>
+      })
+      .then((all) => {
+        setMedias((current) => {
+          const known = new Map(current.map((media) => [media.guid, media]))
+          return all.map((media) => known.get(media.guid) ?? media)
+        })
+      })
+      .catch((error) => {
+        console.error(error)
+        // Try again the next time the grid or the viewer asks
+        listRequest.current = null
+      })
+  }, [listUrl, medias.length, total])
+
   const { version, ensure, refresh, isLoaded } = useMediaAssets(
     partition,
     token,
@@ -41,10 +81,6 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
   const shownCount = Math.min(medias.length, batches * BatchSize)
 
   useEffect(() => {
-    setBatches(2)
-  }, [medias])
-
-  useEffect(() => {
     ensure(Array.from({ length: shownCount }, (_, index) => index))
   }, [ensure, shownCount])
 
@@ -57,15 +93,18 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
       ensure(Array.from({ length: shownCount }, (_, index) => index))
       // Add the next batch only once the last one has its URLs, so a failing
       // API doesn't fill the page with shimmering tiles
-      if (shownCount < medias.length && isLoaded(shownCount - 1)) {
+      if (!isLoaded(shownCount - 1)) return
+      if (shownCount < medias.length) {
         setBatches((value) => value + 1)
+      } else {
+        loadAll()
       }
     })
     observer.observe(target)
     return () => observer.disconnect()
     // version: re-observe once a batch lands, so a still-visible sentinel
     // carries on loading
-  }, [ensure, isLoaded, shownCount, medias.length, version])
+  }, [ensure, isLoaded, loadAll, shownCount, medias.length, version])
 
   if (!medias.length) return null
 
@@ -81,7 +120,11 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
           className={cn('ride-medias-image', {
             'ride-medias-super-square': index % 13 === 0
           })}
-          onClick={() => setSelectedIndex(index)}
+          onClick={() => {
+            setSelectedIndex(index)
+            // The viewer wraps around and shows every thumbnail
+            loadAll()
+          }}
           ref={index === sentinelIndex ? sentinel : undefined}
         >
           <MediaImage

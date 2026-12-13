@@ -30,7 +30,7 @@ import AlbumList from './AlbumList'
 import BirdMapLoader from './BirdMapLoader'
 import Breadcrumbs from './Breadcrumbs'
 import JsonLd from './JsonLd'
-import Medias from './Medias'
+import Medias, { InitialMedias } from './Medias'
 import { getMetadata } from './Meta'
 import PageHead from './PageHead'
 import Pager from './Pager'
@@ -257,9 +257,12 @@ export const albumPage = (section?: string) => {
             <section>
               <h2 className="album-section-title">Photos</h2>
               <Medias
+                key={album.token}
                 partition={partition}
                 token={album.token}
-                medias={medias}
+                medias={medias.slice(0, InitialMedias)}
+                total={medias.length}
+                listUrl={`/photos/${album.name}.json`}
               />
             </section>
             <AlbumLinks album={album} section={section} />
@@ -284,7 +287,14 @@ export const albumPage = (section?: string) => {
               dangerouslySetInnerHTML={{ __html: album.content }}
             />
           )}
-          <Medias partition={partition} token={album.token} medias={medias} />
+          <Medias
+            key={album.token}
+            partition={partition}
+            token={album.token}
+            medias={medias.slice(0, InitialMedias)}
+            total={medias.length}
+            listUrl={`/photos/${album.name}.json`}
+          />
           <AlbumLinks album={album} section={section} />
         </div>
       </>

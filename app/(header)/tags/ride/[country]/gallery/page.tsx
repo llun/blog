@@ -1,16 +1,13 @@
-import fs from 'fs'
 import { Metadata } from 'next'
 import Breadcrumbs from '../../../../../../components/Breadcrumbs'
 import JsonLd from '../../../../../../components/JsonLd'
 import React from 'react'
 
-import Medias from '../../../../../../components/Medias'
+import Medias, { InitialMedias } from '../../../../../../components/Medias'
 import RideStats from '../../../../../../components/RideStats'
 import PageHead from '../../../../../../components/PageHead'
 import RideNav from '../../../../../../components/RideNav'
-import { getMediaList } from '../../../../../../libs/apple/media'
-import { fetchStream } from '../../../../../../libs/apple/webstream'
-import { withMediaInfo } from '../../../../../../libs/gallery'
+import { getRideMedias } from '../../../../../../libs/rideGallery'
 
 import {
   COUNTRIES_DATA,
@@ -44,25 +41,7 @@ const RideGallery = async ({ params }: Props) => {
   const { country } = await params
   const { name, rideStat, galleryToken } = COUNTRIES_DATA[country as COUNTRY]
 
-  // MEASUREMENT ONLY (not for merge): real album data dumped on the Mac
-  const fixtureFile = process.env.BLOG_FIXTURES
-    ? `${process.env.BLOG_FIXTURES}/ride-${country}.json`
-    : null
-  const fixture =
-    fixtureFile && fs.existsSync(fixtureFile)
-      ? JSON.parse(fs.readFileSync(fixtureFile, 'utf8'))
-      : null
-  const stream = fixture
-    ? { partition: fixture.partition }
-    : await fetchStream(galleryToken)
-  const medias = fixture ? fixture.medias : withMediaInfo(
-    `ride-${country}`,
-    stream
-      ? getMediaList(stream as never).sort(
-          (first, second) => second.createdAt - first.createdAt
-        )
-      : []
-  )
+  const { medias, partition } = await getRideMedias(country)
 
   return (
     <>
@@ -76,9 +55,12 @@ const RideGallery = async ({ params }: Props) => {
       <div className="ride-sections">
         <RideStats stats={rideStat} />
         <Medias
-          partition={stream?.partition ?? 0}
+          key={galleryToken}
+          partition={partition}
           token={galleryToken}
-          medias={medias}
+          medias={medias.slice(0, InitialMedias)}
+          total={medias.length}
+          listUrl={`/photos/ride-${country}.json`}
         />
       </div>
     </>
