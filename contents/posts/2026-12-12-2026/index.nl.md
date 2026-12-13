@@ -3,9 +3,10 @@ title: '2026'
 description: 'Terugblik op 2026'
 translated: '2026-12-12'
 translatedWith: Gemini 4 Carbon
+translator: machine-reviewed
 ---
 
-Zoals elk jaar schrijf ik weer een stukje om het jaar af te sluiten. Dit jaar schrijf ik het wat eerder, want anders schrijf ik het waarschijnlijk helemaal niet. Ik vond dat vorig jaar al snel ging en druk was. Maar vergeleken daarmee ging dit jaar nog veel sneller en was het nog veel drukker, zelfs met hulp van agents. Toch heb ik het tot het eind van het jaar overleefd zonder er veel last van te hebben, ook al werd mijn aantal vakantiedagen verminderd (en in plaats daarvan omgezet in geld). Daar ben ik wel een beetje blij mee. Maar als het volgend jaar nog steeds zo slecht is als dit jaar, heb ik me al voorbereid om best veel dingen aan te passen.
+Zoals elk jaar schrijf ik weer een stukje om het jaar af te sluiten. Dit jaar schrijf ik het wat eerder, want anders schrijf ik het waarschijnlijk helemaal niet. Ik vond dat vorig jaar al snel ging en druk was. Maar vergeleken daarmee ging dit jaar nog veel sneller en was het nog veel drukker, zelfs met hulp van agents. Toch ben ik wel een beetje blij dat ik het eind van het jaar heb gehaald zonder er veel last van te hebben, ook al werd mijn aantal vakantiedagen verminderd (en in plaats daarvan omgezet in geld). Maar als het volgend jaar nog steeds zo slecht is als dit jaar, heb ik me al voorbereid om best veel dingen aan te passen.
 
 ## Hoe mijn werk is veranderd
 
@@ -19,7 +20,7 @@ Toen ik zelf dingen ging uitproberen en vergelijken, bleek Claude erg goed te zi
 
 ![](4c27dde5-a489-4ebb-8c76-fb236bb42eb8.webp)
 
-Voor de afbeelding hierboven heb ik Gemini gegevens laten opzoeken en het plaatje laten genereren, om te zien hoe vaak elke aanbieder de afgelopen drie jaar een model uitbracht. Uit de cijfers bovenaan zie je dat het aantal uitgebrachte modellen dit jaar een enorme sprong heeft gemaakt vergeleken met de twee jaar daarvoor (en ze zijn ook veel beter geworden, als je kijkt naar [Artificial Analysis](https://artificialanalysis.ai)). Eén ding waarvan ik hoop dat het volgend jaar beter wordt, is die snelheid en dat aantal. Voor mij persoonlijk was het dit jaar echt vermoeiend om al deze veranderingen bij te houden. Maar niet bijhouden kan ook niet. Ik mis nu het ritme van Apple, met maar één keer per jaar WWDC (en zelfs daar klaagden iOS-ontwikkelaars al over, maar dit jaar moet ik Apple bedanken dat ik dankzij hen nog steeds werk heb).
+Voor de afbeelding hierboven heb ik Gemini gegevens laten opzoeken en het plaatje laten genereren, om te zien hoe vaak elke aanbieder de afgelopen drie jaar een model uitbracht. Aan de lijn bovenaan zie je dat het aantal uitgebrachte modellen dit jaar een enorme sprong heeft gemaakt vergeleken met de twee jaar daarvoor (en ze zijn ook veel beter geworden, als je kijkt naar [Artificial Analysis](https://artificialanalysis.ai)). Eén ding waarvan ik hoop dat het volgend jaar wat rustiger wordt, is dat tempo en dat aantal. Voor mij persoonlijk was het dit jaar echt vermoeiend om al deze veranderingen bij te houden. Maar niet bijhouden kan ook niet. Ik mis nu het ritme van Apple, met maar één keer per jaar WWDC (en zelfs daar klaagden iOS-ontwikkelaars al over, maar dit jaar moet ik Apple bedanken dat ik dankzij hen nog steeds werk heb).
 
 ## Problemen met beveiliging
 Ik klaag nog steeds over mijn werk, want door agents was er dit jaar enorm veel werk (maar het bedrijf neemt minder mensen aan). Dat gold vooral aan het eind van het jaar, toen agents zo goed werden dat alles door agents op beveiliging werd getest.
@@ -28,7 +29,7 @@ Vroeger liet het bedrijf elk jaar een beveiligingstest doen door een extern bedr
 
 ![](d455f828-f30b-47d5-bac4-ef01f1b7d18e.webp)
 
-Net als bij de vorige grafiek heeft Gemini ook voor de grafiek hierboven de gegevens opgezocht en de grafiek gemaakt. Omdat mijn eigen stack en die van het bedrijf NodeJS/Ruby gebruiken, heb ik vooral die twee in de grafiek gezet (vraag niet of we overstappen naar Rust, want dat doen we niet). Dit jaar is het aantal meer dan het dubbele van 2024.
+Net als bij de vorige grafiek heeft Gemini ook voor de grafiek hierboven de gegevens opgezocht en de grafiek gemaakt. Omdat mijn eigen stack en die van het bedrijf NodeJS/Ruby gebruiken, heb ik vooral die twee in de grafiek gezet (vraag niet of ik overstap naar Rust, want dat doe ik niet). Dit jaar is het aantal meer dan het dubbele van 2024.
 
 ![](6bc866fa-5e06-4c58-be22-e84d4e7b305c.webp)
 
