@@ -5,7 +5,7 @@ translated: '2026-12-12'
 translatedWith: Gemini 4 Carbon
 ---
 
-Zoals elk jaar schrijf ik weer een stukje om het jaar af te sluiten. Dit jaar schrijf ik het wat eerder, want anders schrijf ik het waarschijnlijk helemaal niet. Ik vond dat vorig jaar al snel ging en druk was. Maar vergeleken daarmee ging dit jaar nog veel sneller en was het nog veel drukker, zelfs met hulp van agents. Toch heb ik het tot het eind van het jaar overleefd zonder er veel last van te hebben, ook al werd mijn aantal vakantiedagen verminderd (en in plaats daarvan omgezet in geld). Daar ben ik wel een beetje blij mee. Maar als het volgend jaar nog steeds zo slecht is als dit jaar, heb ik me al voorbereid om best veel dingen aan te passen.
+Zoals elk jaar schrijf ik weer een stukje om het jaar af te sluiten. Dit jaar schrijf ik het wat eerder, want anders schrijf ik het waarschijnlijk helemaal niet. Ik vond dat vorig jaar al snel ging en druk was. Maar vergeleken daarmee ging dit jaar nog veel sneller en was het nog veel drukker, zelfs met hulp van agents. Toch heb ik het tot het eind van het jaar overleefd zonder er veel last van te hebben, ook al werd mijn aantal vakantiedagen verminderd (en in plaats daarvan omgezet in geld). Dat ik het gehaald heb, maakt me wel een beetje blij. Maar als het volgend jaar nog steeds zo slecht is als dit jaar, heb ik me al voorbereid om best veel dingen aan te passen.
 
 ## Hoe mijn werk is veranderd
 
