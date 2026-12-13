@@ -7,7 +7,8 @@ import { Media, getDescription } from '../libs/apple/media'
 
 import { MediaImage, getThumbnailUrl } from './MediaImage'
 import MediaViewer from './MediaViewer'
-import { BatchSize, useMediaAssets } from './useMediaAssets'
+import { BatchSize } from './mediaBatches'
+import { useMediaAssets } from './useMediaAssets'
 
 // Tiles from the end of the grid that start the next batch when they scroll
 // into view
@@ -15,7 +16,6 @@ const LoadAheadTiles = 10
 
 // Photos the page itself carries: the first two batches. The rest come from
 // the album's JSON file once the grid or the viewer needs them.
-export const InitialMedias = 2 * BatchSize
 
 interface Props {
   className?: string

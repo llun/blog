@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Media, mergeMediaAssets, proxyAssetsUrl } from '../libs/apple/media'
-
-export const BatchSize = 24
+import { BatchSize } from './mediaBatches'
 
 /**
  * Fetches the signed iCloud URLs for an album's medias in batches of
