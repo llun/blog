@@ -2,10 +2,10 @@
 
 import cn from 'classnames'
 import mapboxgl, { Map } from 'mapbox-gl'
-import { useTheme } from 'next-themes'
 import React, { FC, useEffect, useRef, useState } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
+import { useResolvedTheme } from './useResolvedTheme'
 
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { YoutubeVideo } from './RideVideos'
@@ -37,7 +37,7 @@ const RideMap: FC<Props> = ({
   videos
 }) => {
   const mapEl = useRef<HTMLDivElement>(null)
-  const { resolvedTheme } = useTheme()
+  const resolvedTheme = useResolvedTheme()
   const [failed, setFailed] = useState(false)
 
   const [mobile, tablet, desktop] = zoomLevels
