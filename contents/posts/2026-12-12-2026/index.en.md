@@ -19,7 +19,7 @@ From trying things out on my own and comparing them, it turned out Claude was re
 
 ![](4c27dde5-a489-4ebb-8c76-fb236bb42eb8.webp)
 
-For the image above, I had Gemini find the data and generate it for me to show how often each provider released models over the past three years. From the line at the top, the number of models released jumped up a lot this year compared to the previous two years (and they also got much better, if you look at [Artificial Analysis](https://artificialanalysis.ai)). One thing I hope gets better next year is the speed and the number of them. Personally, keeping up with these changes this year was really tiring, and I couldn't just not keep up either. Right now I miss Apple's cadence of having WWDC once a year (even just that much already makes iOS developers complain, though this year I have to thank Apple that I still have a job).
+For the image above, I had Gemini find the data and generate it for me to show how often each provider released models over the past three years. From the numbers at the top, the number of models released jumped up a lot this year compared to the previous two years (and they also got much better, if you look at [Artificial Analysis](https://artificialanalysis.ai)). One thing I hope gets better next year is the speed and the number of them. Personally, keeping up with these changes this year was really tiring, and I couldn't just not keep up either. Right now I miss Apple's cadence of having WWDC once a year (even just that much already makes iOS developers complain, though this year I have to thank Apple that I still have a job).
 
 ## Security issues
 
