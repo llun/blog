@@ -6,6 +6,7 @@ import { HOME_DESCRIPTION, HOME_TITLE } from '../../libs/seo'
 import Footer from '../../components/Footer'
 import Header from '../../components/Header'
 import { getMetadata } from '../../components/Meta'
+import { PHOTO_SCRIPT } from '../../components/photoScript'
 import { THEME_SCRIPT } from '../../components/themeScript'
 
 import '../fonts/fonts.css'
@@ -41,7 +42,7 @@ const RootLayout = ({ children }: Props) => {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + ';' + PHOTO_SCRIPT }} />
       </head>
       <body>
         <div id="app-root" className="layout-div">

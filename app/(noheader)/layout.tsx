@@ -2,6 +2,7 @@ import { Metadata } from 'next'
 import React, { ReactNode } from 'react'
 
 import { getMetadata } from '../../components/Meta'
+import { PHOTO_SCRIPT } from '../../components/photoScript'
 import { THEME_SCRIPT } from '../../components/themeScript'
 import { getConfig } from '../../libs/blog'
 import { HOME_DESCRIPTION, HOME_TITLE } from '../../libs/seo'
@@ -36,7 +37,7 @@ const RootLayout = ({ children }: Props) => {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + ';' + PHOTO_SCRIPT }} />
       </head>
       <body>
         {children}
