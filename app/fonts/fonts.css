@@ -1,8 +1,10 @@
 /*
  * Self-hosted web fonts, served from the site instead of Google Fonts.
  * The files are the variable woff2 subsets Google Fonts serves (OFL licensed),
- * so one file covers both weights in use (400 and 500). unicode-range keeps
- * each file lazy: the browser only downloads a subset a page actually uses.
+ * with the weight axis cut to the two weights in use (400 to 500), so one file
+ * covers both. The latin-ext file keeps only Latin Extended-A (č, š, ž, ő...).
+ * unicode-range keeps each file lazy: the browser only downloads a subset a
+ * page actually uses.
  *
  * Latin text uses Noto Sans and Thai falls through to the looped Noto face,
  * so mixed Thai and English lines keep one voice. JetBrains Mono is for
@@ -15,10 +17,7 @@
   font-weight: 400 500;
   font-display: swap;
   src: url('./noto-sans-latin-ext.woff2') format('woff2');
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
-    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
-    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range: U+0100-017F;
 }
 
 @font-face {
@@ -54,8 +53,20 @@
     U+2215, U+FEFF, U+FFFD;
 }
 
+/* The header logo (แนท and its น mark) from its own three-letter file, so
+   pages without Thai text skip the full Thai file */
+@font-face {
+  font-family: 'Noto Sans Thai Looped Logo';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./noto-sans-thai-looped-logo.woff2') format('woff2');
+  unicode-range: U+0E17, U+0E19, U+0E41;
+}
+
 :root {
   --font-latin: 'Noto Sans';
   --font-thai: 'Noto Sans Thai Looped';
   --font-code: 'JetBrains Mono';
+  --font-logo: 'Noto Sans Thai Looped Logo';
 }
