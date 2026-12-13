@@ -54,7 +54,7 @@ const Gallery = () => {
       />
       <Breadcrumbs crumbs={crumbs} />
       <PageHead title="Gallery" meta={`${albums.length} albums`} />
-      <AlbumList albums={albums} />
+      <AlbumList albums={albums} eager={3} />
     </>
   )
 }

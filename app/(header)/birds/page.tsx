@@ -58,7 +58,7 @@ const Birds = () => {
       />
       <Breadcrumbs crumbs={crumbs} />
       <PageHead title="Birds" meta={`${albums.length} species`} />
-      <AlbumList albums={albums} basePath="/birds" />
+      <AlbumList albums={albums} basePath="/birds" eager={3} />
     </>
   )
 }
