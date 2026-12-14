@@ -60,6 +60,18 @@ try {
     'U+021B ț'
   )
   assert.ok(!between.output.includes('U+0219'), between.output)
+  // A comment that mentions <style> hides only itself
+  fails(
+    '<p>Gora</p><!-- <style> --><h1>Constanța</h1><style>p{}</style>',
+    'U+021B ț'
+  )
+  // İ lowercases to two characters; positions after it must still line up
+  fails(
+    '<title>İstanbul İzmir</title>' +
+      '<script type="application/ld+json">{"name":"İstanbul İİİİİİİİ"}</script>' +
+      '<h1>Constanța</h1>',
+    'U+021B ț'
+  )
   // Character references, numeric and named; the uncut latin-ext file drew †
   fails('<p>Constan&#x21B;a</p>', 'U+021B ț')
   fails('<p>Constan&#539;a</p>', 'U+021B ț')

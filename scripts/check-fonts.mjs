@@ -14,7 +14,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import MarkdownIt from 'markdown-it'
 
-import { withoutComments, withoutElements, withoutTags } from './html.mjs'
+import { withoutElements, withoutTags } from './html.mjs'
 import { readCmap } from './woff2-cmap.mjs'
 
 const outDir = path.resolve(process.argv[2] ?? 'out')
@@ -98,7 +98,7 @@ const walk = (dir) =>
 // Only what the page shows: no scripts, styles, comments or tags
 const shownText = (html) =>
   unescapeAll(
-    withoutTags(withoutComments(withoutElements(html, ['script', 'style'])))
+    withoutTags(withoutElements(html, ['script', 'style'], { comments: true }))
   )
 
 const missing = new Map()

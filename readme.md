@@ -11,7 +11,7 @@ My personal website and blog. 👉 https://www.llun.me
 - Strava activity integration for tracking rides
 - Photo galleries backed by iCloud shared albums
 - RSS, Atom and JSON feed support
-- Responsive design with Tailwind CSS: square black, grey and white "Ink" theme, Noto Sans with the looped Noto Sans Thai and JetBrains Mono for labels (self-hosted in `app/fonts/`, cut to weights 400 to 500, with only Latin Extended-A in the latin-ext file; `yarn check-fonts` fails the export when an exported page shows a Latin letter the files don't draw)
+- Responsive design with Tailwind CSS: square black, grey and white "Ink" theme, Noto Sans with the looped Noto Sans Thai and JetBrains Mono for labels (self-hosted in `app/fonts/`, cut to weights 400 to 500, with only Latin Extended-A in the latin-ext file; `yarn check-fonts` fails the export when an exported page shows a Latin letter that the uncut Noto Sans files drew and the cut ones don't)
 - Responsive WebP copies of post images generated at build time, with a build-time internal link check
 
 ## Technologies
@@ -84,7 +84,7 @@ yarn translations:status
 # Check the JSON-LD on every exported page and that its images are in out/ (runs after export)
 yarn check-structured-data
 
-# Check that the font files draw every Latin letter on the exported pages (runs after export)
+# Check that the cut font files still draw every Latin letter the exported pages show that the uncut Noto Sans drew (runs after export)
 yarn check-fonts
 
 # Check each gallery cover's WebP and AVIF copy against its JPEG (runs after export)

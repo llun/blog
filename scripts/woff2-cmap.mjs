@@ -56,51 +56,66 @@ export const readCmap = (file) => {
   const table = tables.subarray(cmap.offset, cmap.offset + cmap.length)
   const codePoints = new Set()
 
+  // The subtable a browser uses: full Unicode (format 12) before BMP-only
+  // (format 4), as HarfBuzz picks them
+  const PREFERENCE = [
+    [3, 10],
+    [0, 6],
+    [0, 4],
+    [3, 1],
+    [0, 3],
+    [0, 2],
+    [0, 1],
+    [0, 0]
+  ]
   const numSubtables = table.readUInt16BE(2)
+  const subtables = new Map()
   for (let i = 0; i < numSubtables; i++) {
-    const platform = table.readUInt16BE(4 + i * 8)
-    const encoding = table.readUInt16BE(6 + i * 8)
-    const start = table.readUInt32BE(8 + i * 8)
-    // Unicode subtables only: platform 0, or Windows Unicode BMP and full
-    if (!(platform === 0 || (platform === 3 && [1, 10].includes(encoding)))) {
-      continue
-    }
-    const format = table.readUInt16BE(start)
-    if (format === 4) {
-      const segments = table.readUInt16BE(start + 6) / 2
-      const ends = start + 14
-      const starts = ends + segments * 2 + 2
-      const deltas = starts + segments * 2
-      const rangeOffsets = deltas + segments * 2
-      for (let s = 0; s < segments; s++) {
-        const first = table.readUInt16BE(starts + s * 2)
-        const last = table.readUInt16BE(ends + s * 2)
-        const delta = table.readInt16BE(deltas + s * 2)
-        const rangeOffset = table.readUInt16BE(rangeOffsets + s * 2)
-        for (let code = first; code <= last && code !== 0xffff; code++) {
-          let glyph
-          if (rangeOffset === 0) {
-            glyph = (code + delta) & 0xffff
-          } else {
-            const at = rangeOffsets + s * 2 + rangeOffset + (code - first) * 2
-            const index = table.readUInt16BE(at)
-            glyph = index === 0 ? 0 : (index + delta) & 0xffff
-          }
-          if (glyph !== 0) codePoints.add(code)
+    const key = `${table.readUInt16BE(4 + i * 8)}/${table.readUInt16BE(6 + i * 8)}`
+    if (!subtables.has(key)) subtables.set(key, table.readUInt32BE(8 + i * 8))
+  }
+  const start = PREFERENCE.map(([platform, encoding]) =>
+    subtables.get(`${platform}/${encoding}`)
+  ).find((offset) => offset !== undefined)
+  if (start === undefined) throw new Error(`${file} has no Unicode cmap`)
+
+  const format = table.readUInt16BE(start)
+  if (format === 4) {
+    const segments = table.readUInt16BE(start + 6) / 2
+    const ends = start + 14
+    const starts = ends + segments * 2 + 2
+    const deltas = starts + segments * 2
+    const rangeOffsets = deltas + segments * 2
+    for (let s = 0; s < segments; s++) {
+      const first = table.readUInt16BE(starts + s * 2)
+      const last = table.readUInt16BE(ends + s * 2)
+      const delta = table.readInt16BE(deltas + s * 2)
+      const rangeOffset = table.readUInt16BE(rangeOffsets + s * 2)
+      for (let code = first; code <= last && code !== 0xffff; code++) {
+        let glyph
+        if (rangeOffset === 0) {
+          glyph = (code + delta) & 0xffff
+        } else {
+          const at = rangeOffsets + s * 2 + rangeOffset + (code - first) * 2
+          const index = table.readUInt16BE(at)
+          glyph = index === 0 ? 0 : (index + delta) & 0xffff
         }
-      }
-    } else if (format === 12) {
-      const groups = table.readUInt32BE(start + 12)
-      for (let g = 0; g < groups; g++) {
-        const at = start + 16 + g * 12
-        const first = table.readUInt32BE(at)
-        const last = table.readUInt32BE(at + 4)
-        const glyph = table.readUInt32BE(at + 8)
-        for (let code = first; code <= last; code++) {
-          if (glyph + (code - first) !== 0) codePoints.add(code)
-        }
+        if (glyph !== 0) codePoints.add(code)
       }
     }
+  } else if (format === 12) {
+    const groups = table.readUInt32BE(start + 12)
+    for (let g = 0; g < groups; g++) {
+      const at = start + 16 + g * 12
+      const first = table.readUInt32BE(at)
+      const last = table.readUInt32BE(at + 4)
+      const glyph = table.readUInt32BE(at + 8)
+      for (let code = first; code <= last; code++) {
+        if (glyph + (code - first) !== 0) codePoints.add(code)
+      }
+    }
+  } else {
+    throw new Error(`${file}: cmap format ${format} is not read here`)
   }
   return codePoints
 }
