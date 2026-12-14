@@ -9,6 +9,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { withoutElements } from './html.mjs'
+
 const outDir = path.resolve(process.argv[2] ?? 'out')
 const SITE_ORIGINS = ['https://www.llun.me', 'https://llun.me']
 
@@ -36,24 +38,8 @@ const ENTITIES = {
 const decodeEntities = (value) =>
   value.replace(/&(amp|quot|#x27|#39|lt|gt);/g, (entity) => ENTITIES[entity])
 
-// Drops <script> elements by scanning for their tags rather than with a
-// regular expression. The input is our own exported HTML, not untrusted
-// markup; script bodies (JSON-LD, RSC payloads) hold URLs that are not links.
-const withoutScripts = (html) => {
-  const lower = html.toLowerCase()
-  let result = ''
-  let position = 0
-  while (position < html.length) {
-    const start = lower.indexOf('<script', position)
-    if (start < 0) break
-    result += html.slice(position, start)
-    const close = lower.indexOf('</script', start)
-    if (close < 0) return result
-    const end = lower.indexOf('>', close)
-    position = end < 0 ? html.length : end + 1
-  }
-  return result + html.slice(position)
-}
+// Script bodies (JSON-LD, RSC payloads) hold URLs that are not links
+const withoutScripts = (html) => withoutElements(html, ['script'])
 
 const ATTRIBUTE = /\s(href|src|srcset|poster)\s*=\s*("([^"]*)"|'([^']*)')/gi
 const SHARE_IMAGE = /\s(property|name)\s*=\s*["'](og|twitter):image["']/i
