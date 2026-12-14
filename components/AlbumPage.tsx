@@ -4,7 +4,6 @@ import path from 'path'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import React from 'react'
-import { preconnect } from 'react-dom'
 
 import { getConfig } from '../libs/blog'
 import { Album, getAlbum, getAllAlbums } from '../libs/gallery'
@@ -26,10 +25,10 @@ import { getTextLang } from '../libs/utils'
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 
-import { isGooglePhotosToken } from '../libs/google/photos'
 import { albumNeighbours } from '../libs/related'
 import AlbumList from './AlbumList'
 import BirdMap from './BirdMap'
+import { preconnectPhotos } from './preconnectPhotos'
 import Breadcrumbs from './Breadcrumbs'
 import JsonLd from './JsonLd'
 import Medias from './Medias'
@@ -207,13 +206,7 @@ export const albumPage = (section?: string) => {
     if (!data) notFound()
 
     const { partition, album, medias } = data
-    // The grid's first request: Google Photos images, or the iCloud URL API
-    preconnect(
-      isGooglePhotosToken(album.token)
-        ? 'https://lh3.googleusercontent.com'
-        : (process.env.NEXT_PUBLIC_API_HOST ?? 'https://next.llun.dev'),
-      { crossOrigin: isGooglePhotosToken(album.token) ? undefined : 'anonymous' }
-    )
+    preconnectPhotos(album.token)
     if (section === 'birds') {
       return (
         <>

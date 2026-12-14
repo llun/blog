@@ -6,6 +6,7 @@ import React from 'react'
 import Medias from '../../../../../../components/Medias'
 import RideStats from '../../../../../../components/RideStats'
 import PageHead from '../../../../../../components/PageHead'
+import { preconnectPhotos } from '../../../../../../components/preconnectPhotos'
 import RideNav from '../../../../../../components/RideNav'
 import { getMediaList } from '../../../../../../libs/apple/media'
 import { fetchStream } from '../../../../../../libs/apple/webstream'
@@ -43,6 +44,7 @@ const RideGallery = async ({ params }: Props) => {
   const { country } = await params
   const { name, rideStat, galleryToken } = COUNTRIES_DATA[country as COUNTRY]
 
+  preconnectPhotos(galleryToken)
   const stream = await fetchStream(galleryToken)
   const medias = withMediaInfo(
     `ride-${country}`,
