@@ -72,6 +72,9 @@ yarn optimize-images
 # Resize post, ride and site images (runs before dev, build and export)
 yarn images
 
+# Fetch every album's photo list once into .cache/albums/ (runs before the build in export)
+yarn albums
+
 # Check out/ for internal links that 404 and share images (og:image, twitter:image) that are missing (runs after export)
 yarn check-links
 
@@ -86,6 +89,9 @@ yarn check-structured-data
 
 # Check that the cut font files still draw every Latin letter the exported pages show that the uncut Noto Sans drew (runs after export)
 yarn check-fonts
+
+# Check that each album page and its /photos/<album>.json list agree (runs after export)
+yarn check-photo-lists
 
 # Check each gallery cover's WebP and AVIF copy against its JPEG (runs after export)
 yarn check-gallery
@@ -129,6 +135,8 @@ Each album is a markdown file in `contents/galleries/` whose front matter names 
 - `<image>.card.jpg` - 1200 x 630, the album page's social card (`og:image`). For a bird album it is a drawing too
 
 Keep the source photo's embedded colour profile (often Display P3) when cropping or resizing; dropping it makes the image look darker or washed out.
+
+An album page carries its first 48 photos. The grid fetches the rest from `/photos/<album>.json` (`/photos/ride-<country>.json` for the ride galleries) when it scrolls past them, and the viewer when it opens. `app/photos/[file]/route.ts` writes those files. `yarn albums` fetches every album once before the export and saves the lists in `.cache/albums/`; the export reads only those files, so a page and its list come from the same fetch, and `yarn check-photo-lists` fails the export when they disagree. `next dev` and `yarn build` still fetch albums as the pages render.
 
 A bird's cover and card are each drawn from a photo in its album. Pick a photo that shows the whole bird, crop it to the image's shape with the whole bird inside the crop, and give it to an image model as the reference with the prompt below. For the card, add to the end of the prompt: "Output a wide landscape image in the same 1200 × 630 (approximately 1.9:1) aspect ratio as the reference. Preserve the full width of the reference frame, including both edges." Resize the result to the image's size, cropping it to that shape first if the model returns another. Compare the drawing with the photo before using it: the model can add scenery or change markings.
 
@@ -200,7 +208,8 @@ This project uses ESLint and Prettier for code formatting and quality.
 - `app/` - Next.js 16 App Router pages and layouts
   - `(header)/` - Pages with header layout
   - `(noheader)/` - Pages without header layout
-  - `api/` - API routes. `api/apple/` proxies iCloud shared album asset URLs. It is not part of the static export - `yarn export` sets `output: 'export'`, which drops route handlers - and is served by the Vercel deployment instead, so it is live code even though it never appears in `out/`.
+  - `api/` - API routes. `api/apple/` proxies iCloud shared album asset URLs. It is not part of the static export - `yarn export` sets `output: 'export'`, which drops route handlers that answer each request - and is served by the Vercel deployment instead, so it is live code even though it never appears in `out/`.
+  - `photos/[file]/` - writes each album's whole photo list as a static `/photos/<album>.json` in the export (see Gallery).
 - `components/` - React components
 - `contents/` - Blog posts and content in markdown format
 - `libs/` - Shared utility libraries

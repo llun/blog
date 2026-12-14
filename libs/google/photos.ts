@@ -1,5 +1,8 @@
 import type { Media } from '../apple/media'
 import { ImageHost, LargeSize, ThumbnailSize } from './sizes'
+import { GooglePhotosTokenPattern } from './token'
+
+export { isGooglePhotosToken } from './token'
 
 /**
  * Google Photos shared albums (links like
@@ -18,13 +21,9 @@ import { ImageHost, LargeSize, ThumbnailSize } from './sizes'
  * The album token is the share path after `/share/`: `<albumId>?key=<key>`.
  */
 
-const GooglePhotosTokenPattern = /^(AF1Qip[\w-]{20,})\?key=([\w-]{10,})$/
 const PageRpc = 'snAcKc'
 const MaxPages = 50
 const Headers = { 'User-Agent': 'Mozilla/5.0' }
-
-export const isGooglePhotosToken = (token: unknown): token is string =>
-  typeof token === 'string' && GooglePhotosTokenPattern.test(token)
 
 type Item = [
   string,

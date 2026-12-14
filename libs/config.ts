@@ -5,6 +5,12 @@ export const BLOG_OFFLINE = ['1', 'true', 'yes'].includes(
   (process.env.BLOG_OFFLINE ?? '').toLowerCase()
 )
 
+// BLOG_EXPORT=1 is the static export that deploys (next.config.mjs). It reads
+// album photos only from the lists `yarn albums` saved just before it.
+export const BLOG_EXPORT = ['1', 'true', 'yes'].includes(
+  (process.env.BLOG_EXPORT ?? '').toLowerCase()
+)
+
 export const MAPBOX_PUBLIC_KEY = process.env.NEXT_PUBLIC_MAPBOX_PUBLIC_KEY ?? ''
 export const NETHERLANDS_ALBUM_TOKEN = 'B125ON9t3mbLNC'
 export const SINGAPORE_ALBUM_TOKEN = 'B12GqkRUiGojvkQ'

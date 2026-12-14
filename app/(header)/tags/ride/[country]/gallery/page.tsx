@@ -3,14 +3,14 @@ import Breadcrumbs from '../../../../../../components/Breadcrumbs'
 import JsonLd from '../../../../../../components/JsonLd'
 import React from 'react'
 
+import { InitialMedias } from '../../../../../../components/mediaBatches'
 import Medias from '../../../../../../components/Medias'
 import RideStats from '../../../../../../components/RideStats'
 import PageHead from '../../../../../../components/PageHead'
 import { preconnectPhotos } from '../../../../../../components/preconnectPhotos'
 import RideNav from '../../../../../../components/RideNav'
-import { getMediaList } from '../../../../../../libs/apple/media'
-import { fetchStream } from '../../../../../../libs/apple/webstream'
-import { withMediaInfo } from '../../../../../../libs/gallery'
+import { getRidePhotos } from '../../../../../../libs/gallery'
+import { photoListUrl } from '../../../../../../libs/photoLists'
 
 import {
   COUNTRIES_DATA,
@@ -44,15 +44,7 @@ const RideGallery = async ({ params }: Props) => {
   const { country } = await params
   const { name, rideStat, galleryToken } = COUNTRIES_DATA[country as COUNTRY]
 
-  const stream = await fetchStream(galleryToken)
-  const medias = withMediaInfo(
-    `ride-${country}`,
-    stream
-      ? getMediaList(stream).sort(
-          (first, second) => second.createdAt - first.createdAt
-        )
-      : []
-  )
+  const { medias, partition } = await getRidePhotos(country, galleryToken)
   if (medias.length) preconnectPhotos(galleryToken)
 
   return (
@@ -67,9 +59,12 @@ const RideGallery = async ({ params }: Props) => {
       <div className="ride-sections">
         <RideStats stats={rideStat} />
         <Medias
-          partition={stream?.partition ?? 0}
+          key={country}
+          partition={partition}
           token={galleryToken}
-          medias={medias}
+          medias={medias.slice(0, InitialMedias)}
+          total={medias.length}
+          listUrl={photoListUrl(`ride-${country}`)}
         />
       </div>
     </>

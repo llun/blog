@@ -37,9 +37,13 @@ const SwipeIgnoreSelector = 'button, a, video, audio'
 
 interface Props {
   medias: Media[]
+  // Photos in the whole album: more than `medias` until its list arrives
+  total: number
   initialIndex: number
   ensure: (indices: number[]) => void
   refresh: (index: number) => void
+  // Asks for the album's whole list, when a step goes past the photos in hand
+  onNeedAll: () => void
   onClose: () => void
 }
 
@@ -83,9 +87,11 @@ const getInfoRows = (media: Media) => {
 
 const MediaViewer: FC<Props> = ({
   medias,
+  total,
   initialIndex,
   ensure,
   refresh,
+  onNeedAll,
   onClose
 }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
@@ -101,26 +107,37 @@ const MediaViewer: FC<Props> = ({
   const thumbnailsRef = useRef<HTMLDivElement>(null)
 
   const count = medias.length
-  const wrap = useCallback(
-    (index: number) => (count === 0 ? 0 : (index + count) % count),
-    [count]
+  const complete = count >= total
+  // The photo `by` steps away, wrapping around the album. Until the whole
+  // list is in, a step past the photos in hand has nowhere to go (null).
+  const step = useCallback(
+    (index: number, by: number) => {
+      if (complete) return count === 0 ? 0 : (index + by + count) % count
+      const target = index + by
+      return target >= 0 && target < count ? target : null
+    },
+    [complete, count]
   )
-  const previousIndex = wrap(currentIndex - 1)
-  const nextIndex = wrap(currentIndex + 1)
-  const showNavigation = count > 1
+  const previousIndex = step(currentIndex, -1)
+  const nextIndex = step(currentIndex, 1)
+  const showNavigation = total > 1
 
-  const handlePrevious = useCallback(
-    () => setCurrentIndex((index) => wrap(index - 1)),
-    [wrap]
+  const go = useCallback(
+    (by: -1 | 1) => {
+      const target = step(currentIndex, by)
+      if (target === null) onNeedAll()
+      else setCurrentIndex(target)
+    },
+    [step, currentIndex, onNeedAll]
   )
-  const handleNext = useCallback(
-    () => setCurrentIndex((index) => wrap(index + 1)),
-    [wrap]
-  )
+  const handlePrevious = useCallback(() => go(-1), [go])
+  const handleNext = useCallback(() => go(1), [go])
 
   // URLs for the photo on screen, its neighbours and nearby thumbnails
   useEffect(() => {
-    const indices = [currentIndex, previousIndex, nextIndex]
+    const indices = [currentIndex]
+    if (previousIndex !== null) indices.push(previousIndex)
+    if (nextIndex !== null) indices.push(nextIndex)
     for (let offset = 1; offset <= ThumbnailWindow; offset++) {
       indices.push(currentIndex - offset, currentIndex + offset)
     }
@@ -200,9 +217,13 @@ const MediaViewer: FC<Props> = ({
     }
 
     const distance = endX - startX
+    const direction: -1 | 1 = distance < 0 ? 1 : -1
+    const far = Math.abs(distance) > MinSwipeDistance
+    // Past the photos in hand: snap back while the rest of the album loads
+    const blocked = far && step(currentIndex, direction) === null
+    if (blocked) onNeedAll()
     setIsSwipeAnimating(true)
-    if (Math.abs(distance) > MinSwipeDistance) {
-      const direction: -1 | 1 = distance < 0 ? 1 : -1
+    if (far && !blocked) {
       const width = trackRef.current?.clientWidth ?? window.innerWidth
       setPendingDirection(direction)
       setDragOffsetX(direction === 1 ? -width : width)
@@ -223,7 +244,8 @@ const MediaViewer: FC<Props> = ({
   const handleTransitionEnd = () => {
     if (!isSwipeAnimating) return
     if (pendingDirection !== 0) {
-      setCurrentIndex((index) => wrap(index + pendingDirection))
+      const target = step(currentIndex, pendingDirection)
+      if (target !== null) setCurrentIndex(target)
     }
     setPendingDirection(0)
     setIsSwipeAnimating(false)
@@ -244,7 +266,7 @@ const MediaViewer: FC<Props> = ({
     >
       <div className="media-viewer-bar" onClick={(e) => e.stopPropagation()}>
         <span className="media-viewer-count" aria-live="polite">
-          {showNavigation && `${currentIndex + 1} / ${count}`}
+          {showNavigation && `${currentIndex + 1} / ${total}`}
         </span>
         <div className="media-viewer-actions">
           <button
@@ -323,6 +345,16 @@ const MediaViewer: FC<Props> = ({
               onTransitionEnd={handleTransitionEnd}
             >
               {panels.map((index, panel) => {
+                // A neighbour still on its way with the rest of the album
+                if (index === null) {
+                  return (
+                    <div
+                      key={`empty-${panel}`}
+                      className="media-viewer-panel"
+                      aria-hidden="true"
+                    />
+                  )
+                }
                 const media = medias[index]
                 const isCurrent = panel === (showNavigation ? 1 : 0)
                 return (

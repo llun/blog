@@ -8,9 +8,10 @@ import { fetchCloudKitAlbum, isCloudKitAlbumToken } from './apple/cloudkit'
 import { Media, MediaInfo, getMediaList } from './apple/media'
 import { fetchStream } from './apple/webstream'
 import { Config, getConfig } from './blog'
-import { BLOG_OFFLINE } from './config'
+import { BLOG_EXPORT, BLOG_OFFLINE } from './config'
 import { fetchGooglePhotosAlbum, isGooglePhotosToken } from './google/photos'
 import { getMarkdown } from './markdown'
+import { PhotoList, readPhotoList } from './photoLists'
 import { isSinglePathSegment } from './utils'
 
 interface AlbumProperties {
@@ -153,33 +154,17 @@ export const withMediaInfo = (name: string, medias: Media[]): Media[] => {
   )
 }
 
-export interface AlbumMedias {
+export interface AlbumMedias extends PhotoList {
   album: Album
-  medias: Media[]
-  partition: number
 }
 
-const loadAlbum = async (name: string): Promise<AlbumMedias | null> => {
-  if (!isSinglePathSegment(name)) {
-    return null
-  }
+const fetchPhotos = async ({ name, token }: Album): Promise<PhotoList> => {
+  if (BLOG_OFFLINE) return { medias: [], partition: 0 }
 
-  const config = getConfig()
-  const base = path.join(process.cwd(), 'contents', 'galleries')
-  const file = path.join(base, `${name}.md`)
-  const album = parseAlbum(config, file, true)
-  if (!album) {
-    return null
-  }
-
-  if (BLOG_OFFLINE) return { album, medias: [], partition: 0 }
-
-  const token = album.token
   if (isGooglePhotosToken(token)) {
     const medias = await fetchGooglePhotosAlbum(token)
     const hidden = new Set(readHiddenPhotos(name))
     return {
-      album,
       medias: (medias ?? [])
         .filter((media) => !hidden.has(media.guid))
         .sort((first, second) => first.createdAt - second.createdAt),
@@ -190,7 +175,6 @@ const loadAlbum = async (name: string): Promise<AlbumMedias | null> => {
   if (isCloudKitAlbumToken(token)) {
     const cloudKitAlbum = await fetchCloudKitAlbum(token)
     return {
-      album,
       medias: (cloudKitAlbum?.medias ?? []).sort(
         (first, second) => first.createdAt - second.createdAt
       ),
@@ -205,18 +189,82 @@ const loadAlbum = async (name: string): Promise<AlbumMedias | null> => {
       )
     : []
   return {
-    album,
     medias,
     partition: stream?.partition ?? 0
   }
 }
 
+/**
+ * An album's photos from Google Photos or iCloud, oldest first, without the
+ * hidden duplicates and with the saved alt text and camera data. `yarn albums`
+ * calls it once per album before an export.
+ */
+export const fetchAlbumPhotos = async (album: Album): Promise<PhotoList> => {
+  const { medias, partition } = await fetchPhotos(album)
+  return { medias: withMediaInfo(album.name, medias), partition }
+}
+
+/**
+ * A ride gallery's photos (an iCloud shared album), newest first, with their
+ * saved camera data under the name `ride-<country>`.
+ */
+export const fetchRidePhotos = async (
+  country: string,
+  token: string
+): Promise<PhotoList> => {
+  // fetchStream gives null when BLOG_OFFLINE is set
+  const stream = await fetchStream(token)
+  const medias = stream
+    ? getMediaList(stream).sort(
+        (first, second) => second.createdAt - first.createdAt
+      )
+    : []
+  return {
+    medias: withMediaInfo(`ride-${country}`, medias),
+    partition: stream?.partition ?? 0
+  }
+}
+
+// An export reads the lists `yarn albums` saved, so a page and its
+// /photos/<name>.json file hold the same photos. Anything else (next dev,
+// next build) fetches them.
+const loadPhotos = (name: string, fetchList: () => Promise<PhotoList>) =>
+  BLOG_EXPORT ? Promise.resolve(readPhotoList(name)) : fetchList()
+
+const loadAlbum = async (name: string): Promise<AlbumMedias | null> => {
+  if (!isSinglePathSegment(name)) {
+    return null
+  }
+
+  const config = getConfig()
+  const base = path.join(process.cwd(), 'contents', 'galleries')
+  const file = path.join(base, `${name}.md`)
+  const album = parseAlbum(config, file, true)
+  if (!album) {
+    return null
+  }
+
+  const photos = await loadPhotos(name, () => fetchAlbumPhotos(album))
+  return { album, ...photos }
+}
+
 export const getAlbum = memoize((name: string): Promise<AlbumMedias | null> => {
-  const promise = loadAlbum(name).then(
-    (data) => data && { ...data, medias: withMediaInfo(name, data.medias) }
-  )
+  const promise = loadAlbum(name)
   promise.catch(() => {
     getAlbum.cache.delete(name)
   })
   return promise
 })
+
+/** A ride gallery's photos, newest first. */
+export const getRidePhotos = memoize(
+  (country: string, token: string): Promise<PhotoList> => {
+    const promise = loadPhotos(`ride-${country}`, () =>
+      fetchRidePhotos(country, token)
+    )
+    promise.catch(() => {
+      getRidePhotos.cache.delete(country)
+    })
+    return promise
+  }
+)
