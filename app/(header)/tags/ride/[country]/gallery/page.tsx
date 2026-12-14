@@ -44,7 +44,6 @@ const RideGallery = async ({ params }: Props) => {
   const { country } = await params
   const { name, rideStat, galleryToken } = COUNTRIES_DATA[country as COUNTRY]
 
-  preconnectPhotos(galleryToken)
   const stream = await fetchStream(galleryToken)
   const medias = withMediaInfo(
     `ride-${country}`,
@@ -54,6 +53,7 @@ const RideGallery = async ({ params }: Props) => {
         )
       : []
   )
+  if (medias.length) preconnectPhotos(galleryToken)
 
   return (
     <>

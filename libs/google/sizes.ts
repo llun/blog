@@ -5,31 +5,33 @@
  * sizes without the album reader.
  */
 export const ImageHost = 'https://lh3.googleusercontent.com/'
-export const ThumbnailSize = '=w800-h800-rw'
+const ThumbnailBox = 800
+export const ThumbnailSize = `=w${ThumbnailBox}-h${ThumbnailBox}-rw`
 export const LargeSize = '=w2400-h2400'
 
 /** The base URL, without its size suffix (`=w800-h800`, `=w800-h800-rw`). */
 export const googlePhotosBaseUrl = (url: string) =>
   url.replace(/=w\d+-h\d+(?:-rw)?$/, '')
 
-const ThumbnailBoxes = [400, 600, 800]
-const ThumbnailPattern =
-  /^(https:\/\/lh3\.googleusercontent\.com\/[^=]+)=w800-h800-rw$/
+const ThumbnailBoxes = [400, 600, ThumbnailBox]
 
 /**
  * A srcset for a Google Photos thumbnail shown in a square tile that crops it
  * (object-fit: cover). Each copy is described by its shorter side, the side
  * that has to fill the tile, so the browser picks the smallest copy that still
  * covers the tile at the screen's pixel density. The largest copy is the
- * 800 px default, so no tile loads more than before.
+ * ThumbnailSize default, so no tile loads more than before.
  */
 export const thumbnailSrcSet = (
   url: string | undefined,
   width: number,
   height: number
 ) => {
-  const match = url?.match(ThumbnailPattern)
-  if (!match || !(width > 0) || !(height > 0)) return undefined
+  if (!url?.startsWith(ImageHost) || !url.endsWith(ThumbnailSize)) {
+    return undefined
+  }
+  if (!(width > 0) || !(height > 0)) return undefined
+  const base = url.slice(0, -ThumbnailSize.length)
   const longSide = Math.max(width, height)
   const ratio = Math.min(width, height) / longSide
   const candidates = new Map<number, string>()
@@ -37,7 +39,7 @@ export const thumbnailSrcSet = (
     const shortSide = Math.max(1, Math.round(Math.min(box, longSide) * ratio))
     // A photo smaller than the box comes back at its own size: keep one copy
     if (!candidates.has(shortSide)) {
-      candidates.set(shortSide, `${match[1]}=w${box}-h${box}-rw ${shortSide}w`)
+      candidates.set(shortSide, `${base}=w${box}-h${box}-rw ${shortSide}w`)
     }
   }
   return [...candidates.values()].join(', ')

@@ -4,13 +4,13 @@ import cn from 'classnames'
 import { VideoIcon } from 'lucide-react'
 import React, { FC, useEffect, useRef, useState } from 'react'
 import { Media, getDescription } from '../libs/apple/media'
-
-import { MediaImage, getThumbnailUrl } from './MediaImage'
 import {
   TileSizes,
   WideTileSizes,
   thumbnailSrcSet
 } from '../libs/google/sizes'
+
+import { MediaImage, getThumbnailUrl } from './MediaImage'
 import MediaViewer from './MediaViewer'
 import { BatchSize, useMediaAssets } from './useMediaAssets'
 

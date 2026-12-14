@@ -28,13 +28,13 @@ import Link from 'next/link'
 import { albumNeighbours } from '../libs/related'
 import AlbumList from './AlbumList'
 import BirdMap from './BirdMap'
-import { preconnectPhotos } from './preconnectPhotos'
 import Breadcrumbs from './Breadcrumbs'
 import JsonLd from './JsonLd'
 import Medias from './Medias'
 import { getMetadata } from './Meta'
 import PageHead from './PageHead'
 import Pager from './Pager'
+import { preconnectPhotos } from './preconnectPhotos'
 
 // Birds with no GPS in any photo have an empty map file (or none), so they
 // get no map. A broken file only hides that bird's map, like parseAlbum.
@@ -206,7 +206,7 @@ export const albumPage = (section?: string) => {
     if (!data) notFound()
 
     const { partition, album, medias } = data
-    preconnectPhotos(album.token)
+    if (medias.length) preconnectPhotos(album.token)
     if (section === 'birds') {
       return (
         <>
