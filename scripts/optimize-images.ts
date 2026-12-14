@@ -21,6 +21,7 @@ import {
   OPTIMIZED_DIR,
   getManifestPath
 } from '../libs/images'
+import { MARKER_FILE, MARKER_SIZE } from '../libs/markers'
 
 const PUBLIC_DIR = path.join(process.cwd(), 'public')
 const OUTPUT_DIR = path.join(PUBLIC_DIR, OPTIMIZED_DIR)
@@ -127,6 +128,30 @@ const optimize = async (source: string): Promise<[string, ImageEntry]> => {
   ]
 }
 
+// Ride map markers are 32 px, but used the full video posters (about 100 KB
+// each, 1.7 MB on the Netherlands map): a 64 px square WebP for each instead
+const MARKER_SOURCES = path.join(PUBLIC_DIR, 'tags', 'ride', 'youtube')
+const writeMarkers = async () => {
+  for (const source of walk(MARKER_SOURCES)) {
+    const output = path.join(
+      OUTPUT_DIR,
+      path.relative(PUBLIC_DIR, source),
+      MARKER_FILE
+    )
+    if (
+      fs.existsSync(output) &&
+      fs.statSync(output).mtimeMs >= fs.statSync(source).mtimeMs
+    ) {
+      continue
+    }
+    fs.mkdirSync(path.dirname(output), { recursive: true })
+    await sharp(source)
+      .resize(MARKER_SIZE, MARKER_SIZE, { fit: 'cover' })
+      .webp({ quality: 75 })
+      .toFile(output)
+  }
+}
+
 const main = async () => {
   const sources = IMAGE_SOURCE_DIRS.flatMap((dir) =>
     walk(path.join(PUBLIC_DIR, dir))
@@ -156,6 +181,8 @@ const main = async () => {
   const sorted = Object.fromEntries(
     Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b))
   )
+  await writeMarkers()
+
   fs.mkdirSync(path.dirname(getManifestPath()), { recursive: true })
   fs.writeFileSync(getManifestPath(), JSON.stringify(sorted, null, 2) + '\n')
   console.log(`optimize-images: ${sources.length} images ready in /_img`)

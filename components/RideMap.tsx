@@ -5,6 +5,7 @@ import mapboxgl, { Map } from 'mapbox-gl'
 import React, { FC, useEffect, useRef, useState } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
+import { getMarkerUrl } from '../libs/markers'
 import { useResolvedTheme } from './useResolvedTheme'
 
 import 'mapbox-gl/dist/mapbox-gl.css'
@@ -46,7 +47,9 @@ const RideMap: FC<Props> = ({
 
   useEffect(() => {
     const element = mapEl.current
-    if (!element) return
+    // The theme is unknown until hydration: build the map once, in the right
+    // style
+    if (!element || !resolvedTheme) return
 
     const markers = JSON.parse(videosKey) as YoutubeVideo[]
 
@@ -109,7 +112,11 @@ const RideMap: FC<Props> = ({
         item.className = 'ride-map-marker-item'
 
         const image = document.createElement('img')
-        image.src = video.poster
+        // The 64 px copy from scripts/optimize-images.ts, not the full poster
+        image.src = getMarkerUrl(video.poster)
+        image.width = 64
+        image.height = 64
+        image.decoding = 'async'
         image.className = 'ride-map-marker-image'
         item.appendChild(image)
         container.appendChild(item)

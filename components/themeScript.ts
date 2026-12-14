@@ -80,6 +80,11 @@ const script = () => {
   addEventListener('storage', (event) => {
     if (event.key === 'theme') apply(event.newValue || 'system')
   })
+  // Pages without React are separate documents: Back restores one from the
+  // back/forward cache with the theme it had when it was left
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) apply(read())
+  })
 }
 
 export const THEME_SCRIPT = `(${script.toString()})()`
