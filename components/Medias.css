@@ -28,6 +28,20 @@
     @apply h-3.5 w-3.5;
   }
 
+  /* Under the grid when the rest of the album didn't load */
+  .ride-medias-retry {
+    @apply col-span-full flex flex-wrap items-center justify-between gap-2 border border-border px-4 py-3 text-sm text-muted-foreground;
+  }
+
+  .ride-medias-retry-button {
+    @apply cursor-pointer border border-border bg-transparent px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-foreground hover:bg-accent;
+  }
+
+  .ride-medias-retry-button:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+
   /* An image that fades in over its shimmer once it has loaded */
   .media-image {
     @apply block overflow-hidden;

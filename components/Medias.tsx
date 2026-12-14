@@ -2,27 +2,34 @@
 
 import cn from 'classnames'
 import { VideoIcon } from 'lucide-react'
-import React, { FC, useEffect, useRef, useState } from 'react'
+import React, { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { Media, getDescription } from '../libs/apple/media'
-import {
-  TileSizes,
-  WideTileSizes,
-  thumbnailSrcSet
-} from '../libs/google/sizes'
+import { TileSizes, WideTileSizes, thumbnailSrcSet } from '../libs/google/sizes'
 
 import { MediaImage, getThumbnailUrl } from './MediaImage'
 import MediaViewer from './MediaViewer'
-import { BatchSize, useMediaAssets } from './useMediaAssets'
+import { BatchSize } from './mediaBatches'
+import { useMediaAssets } from './useMediaAssets'
 
 // Tiles from the end of the grid that start the next batch when they scroll
 // into view
 const LoadAheadTiles = 10
 
+// After the list fails, only the Try again buttons ask for it for this long,
+// so arrow keys held at the last photo don't send a request each
+const ListRetryPause = 5000
+
 interface Props {
   className?: string
   partition: number
   token: string
+  // The album's first photos (InitialMedias), carried in the page
   medias: Media[]
+  // Photos in the whole album
+  total: number
+  // The whole album as JSON (photoListUrl), fetched once the grid or the
+  // viewer needs more than the first photos
+  listUrl: string
 }
 
 const getLabel = (media: Media, index: number) => {
@@ -31,7 +38,57 @@ const getLabel = (media: Media, index: number) => {
   return `Open ${media.type === 'video' ? 'video' : 'photo'} ${index + 1}`
 }
 
-const Medias: FC<Props> = ({ partition, token, medias, className }) => {
+const Medias: FC<Props> = ({
+  partition,
+  token,
+  medias: firstMedias,
+  total,
+  listUrl,
+  className
+}) => {
+  const [medias, setMedias] = useState(firstMedias)
+  const [complete, setComplete] = useState(firstMedias.length >= total)
+  const [listFailed, setListFailed] = useState(false)
+  const listRequest = useRef(false)
+  const listFailedAt = useRef(0)
+
+  // Fetches the whole album once. The photos already in the grid keep their
+  // places and objects, so their URLs, loaded or on the way, stay with them.
+  // `retry` comes from a Try again button, which may ask at once.
+  const loadAll = useCallback(
+    (retry = false) => {
+      if (complete || listRequest.current) return
+      if (!retry && Date.now() - listFailedAt.current < ListRetryPause) return
+      listRequest.current = true
+      setListFailed(false)
+      fetch(listUrl)
+        .then((response) => {
+          if (!response.ok) throw new Error(`${listUrl}: ${response.status}`)
+          return response.json()
+        })
+        .then((all: Media[]) => {
+          if (!Array.isArray(all)) throw new Error(`${listUrl}: not a list`)
+          setMedias((current) => {
+            const known = new Set(current.map((media) => media.guid))
+            return [
+              ...current,
+              ...all.filter((media) => !known.has(media.guid))
+            ]
+          })
+          setComplete(true)
+        })
+        .catch((error) => {
+          console.error(error)
+          // The Try again buttons, or the next scroll to the end, ask again
+          listRequest.current = false
+          listFailedAt.current = Date.now()
+          setListFailed(true)
+        })
+    },
+    [complete, listUrl]
+  )
+  const retryList = useCallback(() => loadAll(true), [loadAll])
+
   const { version, ensure, refresh, isLoaded } = useMediaAssets(
     partition,
     token,
@@ -46,38 +103,47 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
   const shownCount = Math.min(medias.length, batches * BatchSize)
 
   useEffect(() => {
-    setBatches(2)
-  }, [medias])
-
-  useEffect(() => {
     ensure(Array.from({ length: shownCount }, (_, index) => index))
   }, [ensure, shownCount])
 
   useEffect(() => {
     const target = sentinel.current
     if (!target) return
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return
+    const observer = new IntersectionObserver(([entry]) => {
+      // Carry on when the sentinel is in view, or already above it: a quick
+      // scroll on a phone can pass it while the batch or the list loads
+      const passed =
+        !!entry &&
+        entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0)
+      if (!entry?.isIntersecting && !passed) return
       // Also retries a batch that failed, each time the sentinel comes back
       ensure(Array.from({ length: shownCount }, (_, index) => index))
       // Add the next batch only once the last one has its URLs, so a failing
       // API doesn't fill the page with shimmering tiles
-      if (shownCount < medias.length && isLoaded(shownCount - 1)) {
+      if (!isLoaded(shownCount - 1)) return
+      if (shownCount < medias.length) {
         setBatches((value) => value + 1)
+      } else {
+        loadAll()
       }
     })
     observer.observe(target)
     return () => observer.disconnect()
     // version: re-observe once a batch lands, so a still-visible sentinel
     // carries on loading
-  }, [ensure, isLoaded, shownCount, medias.length, version])
+  }, [ensure, isLoaded, loadAll, shownCount, medias.length, version])
 
   if (!medias.length) return null
 
   const sentinelIndex = Math.max(0, shownCount - LoadAheadTiles)
 
   return (
-    <div className={cn('ride-medias', className)}>
+    <div
+      className={cn('ride-medias', className)}
+      // Read by scripts/check-photo-lists.mjs: the page and its list agree
+      data-photos={total}
+      data-photo-list={listUrl}
+    >
       {medias.slice(0, shownCount).map((media, index) => (
         <button
           key={media.guid}
@@ -86,7 +152,12 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
           className={cn('ride-medias-image', {
             'ride-medias-super-square': index % 13 === 0
           })}
-          onClick={() => setSelectedIndex(index)}
+          onClick={() => {
+            setSelectedIndex(index)
+            // The viewer counts, wraps around and shows thumbnails of the
+            // whole album
+            loadAll()
+          }}
           ref={index === sentinelIndex ? sentinel : undefined}
         >
           <MediaImage
@@ -108,12 +179,28 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
           )}
         </button>
       ))}
+      {listFailed && (
+        <div className="ride-medias-retry" role="status">
+          <span>The rest of this album didn’t load.</span>
+          <button
+            type="button"
+            className="ride-medias-retry-button"
+            onClick={retryList}
+          >
+            Try again
+          </button>
+        </div>
+      )}
       {selectedIndex !== null && (
         <MediaViewer
           medias={medias}
+          total={complete ? medias.length : total}
           initialIndex={selectedIndex}
           ensure={ensure}
           refresh={refresh}
+          onNeedAll={loadAll}
+          listFailed={listFailed}
+          onRetryList={retryList}
           onClose={() => setSelectedIndex(null)}
         />
       )}

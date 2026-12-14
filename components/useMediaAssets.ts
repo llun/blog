@@ -2,8 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Media, mergeMediaAssets, proxyAssetsUrl } from '../libs/apple/media'
+import { isGooglePhotosToken } from '../libs/google/token'
+import { BatchSize } from './mediaBatches'
 
-export const BatchSize = 24
+// iCloud links expire. A batch may ask for fresh links again this long after
+// it last did, so a tab left open for days still recovers, and a link that
+// keeps failing doesn't refetch forever.
+const RefreshAgainAfter = 10 * 60 * 1000
+
+// The whole album arriving after its first photos: the same photos in the
+// same places, then more. The first photos are whole batches (InitialMedias),
+// so every batch loaded so far stays as it is.
+const extendsList = (previous: Media[], next: Media[]) =>
+  next.length >= previous.length &&
+  previous.every((media, index) => next[index]?.guid === media.guid)
 
 /**
  * Fetches the signed iCloud URLs for an album's medias in batches of
@@ -21,28 +33,29 @@ export const useMediaAssets = (
   const [version, setVersion] = useState(0)
   const loaded = useRef(new Set<number>())
   const inflight = useRef(new Set<number>())
-  // Batches whose URLs were refreshed after an image failed (expired), so a
-  // broken image doesn't refetch forever
-  const refreshed = useRef(new Set<number>())
+  // When each batch last asked for fresh URLs after an image failed
+  const refreshed = useRef(new Map<number, number>())
   const session = useRef(0)
 
-  // Start over for a different album. The inputs are compared, so an effect
-  // that only re-runs (React's dev double mount) doesn't drop a request
+  // Start over for a different album. The whole list arriving after the first
+  // photos keeps the batches loaded or on their way, so their replies still
+  // land. The inputs are compared, so an effect that only re-runs (React's dev
+  // double mount) doesn't drop a request
   const inputs = useRef({ partition, token, medias })
   useEffect(() => {
     const previous = inputs.current
+    inputs.current = { partition, token, medias }
     if (
       previous.partition === partition &&
       previous.token === token &&
-      previous.medias === medias
+      extendsList(previous.medias, medias)
     ) {
       return
     }
-    inputs.current = { partition, token, medias }
     session.current += 1
     loaded.current = new Set()
     inflight.current = new Set()
-    refreshed.current = new Set()
+    refreshed.current = new Map()
     setVersion((value) => value + 1)
   }, [partition, token, medias])
 
@@ -50,20 +63,17 @@ export const useMediaAssets = (
     async (batch: number) => {
       if (batch < 0 || batch * BatchSize >= medias.length) return
       if (loaded.current.has(batch) || inflight.current.has(batch)) return
-      inflight.current.add(batch)
-      const current = session.current
-      const slice = medias.slice(batch * BatchSize, (batch + 1) * BatchSize)
-      // Google Photos medias come with lasting URLs, nothing to fetch
-      if (
-        slice.every((media) =>
-          Object.values(media.derivatives).every(({ url }) => url)
-        )
-      ) {
-        inflight.current.delete(batch)
+      // Google Photos URLs come with the list and don't expire: nothing to
+      // fetch. iCloud medias always ask, even when they hold a URL, since
+      // that URL may have expired
+      if (isGooglePhotosToken(token)) {
         loaded.current.add(batch)
         setVersion((value) => value + 1)
         return
       }
+      inflight.current.add(batch)
+      const current = session.current
+      const slice = medias.slice(batch * BatchSize, (batch + 1) * BatchSize)
       try {
         const assets = await proxyAssetsUrl(partition, token, slice)
         if (current !== session.current) return
@@ -96,13 +106,15 @@ export const useMediaAssets = (
 
   /**
    * An image at this position failed to load: its signed URL has probably
-   * expired, so fetch its batch again, once.
+   * expired, so fetch its batch again, at most once per RefreshAgainAfter.
    */
   const refresh = useCallback(
     (index: number) => {
       const batch = Math.floor(index / BatchSize)
-      if (refreshed.current.has(batch) || inflight.current.has(batch)) return
-      refreshed.current.add(batch)
+      if (inflight.current.has(batch)) return
+      const last = refreshed.current.get(batch)
+      if (last !== undefined && Date.now() - last < RefreshAgainAfter) return
+      refreshed.current.set(batch, Date.now())
       loaded.current.delete(batch)
       loadBatch(batch)
     },
