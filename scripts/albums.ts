@@ -19,12 +19,10 @@ const CONCURRENCY = 8
 
 const main = async () => {
   const jobs: [string, () => Promise<PhotoList>][] = [
-    ...getAllAlbums().map(
-      (album): [string, () => Promise<PhotoList>] => [
-        album.name,
-        () => fetchAlbumPhotos(album)
-      ]
-    ),
+    ...getAllAlbums().map((album): [string, () => Promise<PhotoList>] => [
+      album.name,
+      () => fetchAlbumPhotos(album)
+    ]),
     ...Object.entries(COUNTRIES_DATA).map(
       ([country, { galleryToken }]): [string, () => Promise<PhotoList>] => [
         `ride-${country}`,
@@ -33,7 +31,8 @@ const main = async () => {
     )
   ]
 
-  // A list left from an album that no longer exists must not be served
+  // Start empty, so a run that stops halfway leaves no list from an earlier
+  // run for the export to read: a missing list fails the build instead
   fs.rmSync(PhotoListDir, { recursive: true, force: true })
   fs.mkdirSync(PhotoListDir, { recursive: true })
 
@@ -43,7 +42,9 @@ const main = async () => {
   const worker = async () => {
     while (next < jobs.length) {
       const [name, fetchList] = jobs[next++]
-      const list = await fetchList()
+      const list = await fetchList().catch((cause) => {
+        throw new Error(`albums: cannot fetch ${name}`, { cause })
+      })
       if (!list.medias.length) empty.push(name)
       photos += list.medias.length
       fs.writeFileSync(photoListFile(name), JSON.stringify(list))

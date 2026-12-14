@@ -16,6 +16,22 @@
     @apply font-mono text-sm tracking-wide;
   }
 
+  /* The counter, and Try again when the rest of the album didn't load */
+  .media-viewer-status {
+    @apply flex items-center gap-3;
+  }
+
+  .media-viewer-retry {
+    @apply cursor-pointer px-2 py-1 font-mono text-xs uppercase tracking-wider text-white;
+    background: transparent;
+    border: 1px solid #ffffff;
+  }
+
+  .media-viewer-retry:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
   .media-viewer-button,
   .media-viewer-arrow {
     @apply flex items-center justify-center p-0 text-white cursor-pointer touch-manipulation;

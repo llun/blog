@@ -44,6 +44,9 @@ interface Props {
   refresh: (index: number) => void
   // Asks for the album's whole list, when a step goes past the photos in hand
   onNeedAll: () => void
+  // The list didn't load: the bar offers to try again
+  listFailed: boolean
+  onRetryList: () => void
   onClose: () => void
 }
 
@@ -92,6 +95,8 @@ const MediaViewer: FC<Props> = ({
   ensure,
   refresh,
   onNeedAll,
+  listFailed,
+  onRetryList,
   onClose
 }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
@@ -265,9 +270,21 @@ const MediaViewer: FC<Props> = ({
       onClick={onClose}
     >
       <div className="media-viewer-bar" onClick={(e) => e.stopPropagation()}>
-        <span className="media-viewer-count" aria-live="polite">
-          {showNavigation && `${currentIndex + 1} / ${total}`}
-        </span>
+        <div className="media-viewer-status">
+          <span className="media-viewer-count" aria-live="polite">
+            {showNavigation && `${currentIndex + 1} / ${total}`}
+          </span>
+          {listFailed && (
+            <button
+              type="button"
+              className="media-viewer-retry"
+              onClick={onRetryList}
+              aria-label="The rest of this album didn’t load. Try again"
+            >
+              Try again
+            </button>
+          )}
+        </div>
         <div className="media-viewer-actions">
           <button
             type="button"

@@ -1,7 +1,4 @@
-import {
-  COUNTRIES_DATA,
-  COUNTRY
-} from '../../(header)/tags/ride/countries'
+import { COUNTRIES_DATA, COUNTRY } from '../../(header)/tags/ride/countries'
 import { getAlbum, getAllAlbums, getRidePhotos } from '../../../libs/gallery'
 
 // Every album's whole photo list as a static JSON file, /photos/<name>.json

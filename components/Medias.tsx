@@ -4,11 +4,7 @@ import cn from 'classnames'
 import { VideoIcon } from 'lucide-react'
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react'
 import { Media, getDescription } from '../libs/apple/media'
-import {
-  TileSizes,
-  WideTileSizes,
-  thumbnailSrcSet
-} from '../libs/google/sizes'
+import { TileSizes, WideTileSizes, thumbnailSrcSet } from '../libs/google/sizes'
 
 import { MediaImage, getThumbnailUrl } from './MediaImage'
 import MediaViewer from './MediaViewer'
@@ -18,6 +14,10 @@ import { useMediaAssets } from './useMediaAssets'
 // Tiles from the end of the grid that start the next batch when they scroll
 // into view
 const LoadAheadTiles = 10
+
+// After the list fails, only the Try again buttons ask for it for this long,
+// so arrow keys held at the last photo don't send a request each
+const ListRetryPause = 5000
 
 interface Props {
   className?: string
@@ -50,33 +50,44 @@ const Medias: FC<Props> = ({
   const [complete, setComplete] = useState(firstMedias.length >= total)
   const [listFailed, setListFailed] = useState(false)
   const listRequest = useRef(false)
+  const listFailedAt = useRef(0)
 
   // Fetches the whole album once. The photos already in the grid keep their
   // places and objects, so their URLs, loaded or on the way, stay with them.
-  const loadAll = useCallback(() => {
-    if (complete || listRequest.current) return
-    listRequest.current = true
-    setListFailed(false)
-    fetch(listUrl)
-      .then((response) => {
-        if (!response.ok) throw new Error(`${listUrl}: ${response.status}`)
-        return response.json()
-      })
-      .then((all: Media[]) => {
-        if (!Array.isArray(all)) throw new Error(`${listUrl}: not a list`)
-        setMedias((current) => {
-          const known = new Set(current.map((media) => media.guid))
-          return [...current, ...all.filter((media) => !known.has(media.guid))]
+  // `retry` comes from a Try again button, which may ask at once.
+  const loadAll = useCallback(
+    (retry = false) => {
+      if (complete || listRequest.current) return
+      if (!retry && Date.now() - listFailedAt.current < ListRetryPause) return
+      listRequest.current = true
+      setListFailed(false)
+      fetch(listUrl)
+        .then((response) => {
+          if (!response.ok) throw new Error(`${listUrl}: ${response.status}`)
+          return response.json()
         })
-        setComplete(true)
-      })
-      .catch((error) => {
-        console.error(error)
-        // The retry row, or the next scroll to the end, asks again
-        listRequest.current = false
-        setListFailed(true)
-      })
-  }, [complete, listUrl])
+        .then((all: Media[]) => {
+          if (!Array.isArray(all)) throw new Error(`${listUrl}: not a list`)
+          setMedias((current) => {
+            const known = new Set(current.map((media) => media.guid))
+            return [
+              ...current,
+              ...all.filter((media) => !known.has(media.guid))
+            ]
+          })
+          setComplete(true)
+        })
+        .catch((error) => {
+          console.error(error)
+          // The Try again buttons, or the next scroll to the end, ask again
+          listRequest.current = false
+          listFailedAt.current = Date.now()
+          setListFailed(true)
+        })
+    },
+    [complete, listUrl]
+  )
+  const retryList = useCallback(() => loadAll(true), [loadAll])
 
   const { version, ensure, refresh, isLoaded } = useMediaAssets(
     partition,
@@ -98,8 +109,13 @@ const Medias: FC<Props> = ({
   useEffect(() => {
     const target = sentinel.current
     if (!target) return
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return
+    const observer = new IntersectionObserver(([entry]) => {
+      // Carry on when the sentinel is in view, or already above it: a quick
+      // scroll on a phone can pass it while the batch or the list loads
+      const passed =
+        !!entry &&
+        entry.boundingClientRect.bottom < (entry.rootBounds?.top ?? 0)
+      if (!entry?.isIntersecting && !passed) return
       // Also retries a batch that failed, each time the sentinel comes back
       ensure(Array.from({ length: shownCount }, (_, index) => index))
       // Add the next batch only once the last one has its URLs, so a failing
@@ -169,7 +185,7 @@ const Medias: FC<Props> = ({
           <button
             type="button"
             className="ride-medias-retry-button"
-            onClick={loadAll}
+            onClick={retryList}
           >
             Try again
           </button>
@@ -183,6 +199,8 @@ const Medias: FC<Props> = ({
           ensure={ensure}
           refresh={refresh}
           onNeedAll={loadAll}
+          listFailed={listFailed}
+          onRetryList={retryList}
           onClose={() => setSelectedIndex(null)}
         />
       )}
