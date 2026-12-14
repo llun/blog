@@ -2,7 +2,7 @@
 
 import mapboxgl, { Map } from 'mapbox-gl'
 import { useTheme } from 'next-themes'
-import React, { FC, useEffect, useRef, useState } from 'react'
+import React, { FC, useEffect, useRef } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
 
@@ -12,13 +12,15 @@ mapboxgl.accessToken = MAPBOX_PUBLIC_KEY
 
 interface Props {
   dataPath: string
+  // Called when Mapbox cannot start, so BirdMapLoader hides the section
+  onFail: () => void
 }
 
-// One dot for each place the species was photographed.
-const BirdMap: FC<Props> = ({ dataPath }) => {
+// One dot for each place the species was photographed. Loaded by
+// BirdMapLoader, which keeps the section and the box around it.
+const BirdMap: FC<Props> = ({ dataPath, onFail }) => {
   const mapEl = useRef<HTMLDivElement>(null)
   const { resolvedTheme } = useTheme()
-  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const element = mapEl.current
@@ -39,7 +41,7 @@ const BirdMap: FC<Props> = ({ dataPath }) => {
       // Mapbox throws without WebGL (some crawlers and link previewers); only
       // the map goes, not the page.
       console.warn('Cannot start bird map', error)
-      setFailed(true)
+      onFail()
       return
     }
     map.on('load', async () => {
@@ -66,15 +68,9 @@ const BirdMap: FC<Props> = ({ dataPath }) => {
       if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 60, maxZoom: 9 })
     })
     return () => map.remove()
-  }, [dataPath, resolvedTheme])
+  }, [dataPath, resolvedTheme, onFail])
 
-  if (failed) return null
-  return (
-    <section>
-      <h2 className="album-section-title">Where I saw it</h2>
-      <div ref={mapEl} className="h-[250px] md:h-[400px]" />
-    </section>
-  )
+  return <div ref={mapEl} className="h-full" />
 }
 
 export default BirdMap
