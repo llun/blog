@@ -4,6 +4,7 @@ import path from 'path'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import React from 'react'
+import { preconnect } from 'react-dom'
 
 import { getConfig } from '../libs/blog'
 import { Album, getAlbum, getAllAlbums } from '../libs/gallery'
@@ -25,6 +26,7 @@ import { getTextLang } from '../libs/utils'
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 
+import { isGooglePhotosToken } from '../libs/google/photos'
 import { albumNeighbours } from '../libs/related'
 import AlbumList from './AlbumList'
 import BirdMap from './BirdMap'
@@ -205,6 +207,13 @@ export const albumPage = (section?: string) => {
     if (!data) notFound()
 
     const { partition, album, medias } = data
+    // The grid's first request: Google Photos images, or the iCloud URL API
+    preconnect(
+      isGooglePhotosToken(album.token)
+        ? 'https://lh3.googleusercontent.com'
+        : (process.env.NEXT_PUBLIC_API_HOST ?? 'https://next.llun.dev'),
+      { crossOrigin: isGooglePhotosToken(album.token) ? undefined : 'anonymous' }
+    )
     if (section === 'birds') {
       return (
         <>
@@ -217,13 +226,24 @@ export const albumPage = (section?: string) => {
           />
           <div className="album-sections">
             <div className="bird-detail">
-              <img
-                className="bird-drawing"
-                src={`/gallery/${album.image}`}
-                width={512}
-                height={512}
-                alt={`Drawing of ${album.title}`}
-              />
+              <picture>
+                <source
+                  srcSet={`/gallery/${album.image.replace(/\.jpg$/i, '.avif')}`}
+                  type="image/avif"
+                />
+                <source
+                  srcSet={`/gallery/${album.image.replace(/\.jpg$/i, '.webp')}`}
+                  type="image/webp"
+                />
+                <img
+                  className="bird-drawing"
+                  src={`/gallery/${album.image}`}
+                  width={512}
+                  height={512}
+                  alt={`Drawing of ${album.title}`}
+                  fetchPriority="high"
+                />
+              </picture>
               <div className="prose">
                 {album.scientificName && (
                   <p className="mt-0 text-muted-foreground italic">
