@@ -94,7 +94,8 @@ const LoadingImage: FC<Props> = ({
           onLoad={() => setIsLoaded(true)}
           onError={onError}
           // photoScript.ts marks an image that loaded before hydration with
-          // data-loaded, which the server markup doesn't have
+          // data-loaded, which the server markup doesn't have. (It would also
+          // hide a src that differs, but both sides render the same props.)
           suppressHydrationWarning
         />
       )}

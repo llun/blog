@@ -16,6 +16,8 @@ interface Props {
 // and the client's copy of the text may differ from the server's minified one.
 export const ThemeScript = ({ photos = false }: Props) => (
   <script
+    // Found by this id in each exported page by scripts/check-theme.mjs
+    id="theme-script"
     suppressHydrationWarning
     dangerouslySetInnerHTML={{
       __html: photos ? `${THEME_SCRIPT};${PHOTO_SCRIPT}` : THEME_SCRIPT
