@@ -70,7 +70,7 @@ const BirdMap: FC<Props> = ({ dataPath, onFail }) => {
     return () => map.remove()
   }, [dataPath, resolvedTheme, onFail])
 
-  return <div ref={mapEl} className="h-full w-full" />
+  return <div ref={mapEl} className="h-full" />
 }
 
 export default BirdMap
