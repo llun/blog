@@ -1,10 +1,10 @@
 'use client'
 
 import mapboxgl, { Map } from 'mapbox-gl'
-import { useTheme } from 'next-themes'
 import React, { FC, useEffect, useRef } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
+import { useResolvedTheme } from './useResolvedTheme'
 
 import 'mapbox-gl/dist/mapbox-gl.css'
 
@@ -20,11 +20,13 @@ interface Props {
 // BirdMapLoader, which keeps the section and the box around it.
 const BirdMap: FC<Props> = ({ dataPath, onFail }) => {
   const mapEl = useRef<HTMLDivElement>(null)
-  const { resolvedTheme } = useTheme()
+  const resolvedTheme = useResolvedTheme()
 
   useEffect(() => {
     const element = mapEl.current
-    if (!element) return
+    // The theme is known once the page has hydrated: build the map once, in
+    // its style
+    if (!element || !resolvedTheme) return
 
     const dark = resolvedTheme === 'dark'
     let map: Map

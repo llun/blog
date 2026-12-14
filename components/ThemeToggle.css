@@ -28,3 +28,17 @@
     box-shadow: inset 2px 0 0 var(--foreground);
   }
 }
+
+@layer components {
+  /* The button shows the saved choice, from data-theme-choice on <html> */
+  .theme-icon {
+    display: none;
+  }
+
+  html:not([data-theme-choice]) .theme-icon-system,
+  html[data-theme-choice='system'] .theme-icon-system,
+  html[data-theme-choice='light'] .theme-icon-light,
+  html[data-theme-choice='dark'] .theme-icon-dark {
+    display: block;
+  }
+}

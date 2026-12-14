@@ -1,8 +1,8 @@
 import { Metadata } from 'next'
 import React, { ReactNode } from 'react'
-import { ThemeProvider } from 'next-themes'
 
 import { getMetadata } from '../../components/Meta'
+import { ThemeScript } from '../../components/ThemeScript'
 import { getConfig } from '../../libs/blog'
 import { HOME_DESCRIPTION, HOME_TITLE } from '../../libs/seo'
 
@@ -34,12 +34,13 @@ interface Props {
 
 const RootLayout = ({ children }: Props) => {
   return (
+    // The theme script sets a class on <html> before React hydrates it
     <html lang="en" suppressHydrationWarning>
-      <body>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          {children}
-        </ThemeProvider>
-      </body>
+      <head>
+        {/* Before the first paint: the saved theme and its menu */}
+        <ThemeScript />
+      </head>
+      <body>{children}</body>
     </html>
   )
 }
