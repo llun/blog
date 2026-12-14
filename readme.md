@@ -11,7 +11,7 @@ My personal website and blog. 👉 https://www.llun.me
 - Strava activity integration for tracking rides
 - Photo galleries backed by iCloud shared albums
 - RSS, Atom and JSON feed support
-- Responsive design with Tailwind CSS: square black, grey and white "Ink" theme, Noto Sans with the looped Noto Sans Thai and JetBrains Mono for labels (loaded with `next/font`)
+- Responsive design with Tailwind CSS: square black, grey and white "Ink" theme, Noto Sans with the looped Noto Sans Thai and JetBrains Mono for labels (self-hosted in `app/fonts/`, cut to weights 400 to 500 and to the Latin letters in use; `yarn check-fonts` fails the export when a page needs one the files lack)
 - Responsive WebP copies of post images generated at build time, with a build-time internal link check
 
 ## Technologies
@@ -84,11 +84,14 @@ yarn translations:status
 # Check the JSON-LD on every exported page and that its images are in out/ (runs after export)
 yarn check-structured-data
 
+# Check that every Latin letter on the site is in the cut font files (runs after export)
+yarn check-fonts
+
 # Check each gallery cover's WebP and AVIF copy against its JPEG (runs after export)
 yarn check-gallery
 ```
 
-Images in posts need no manual step: `yarn images` (`scripts/optimize-images.ts`, with sharp) writes WebP copies 640, 1280 and 2000 px wide (never wider than the original, re-encoded at lower quality until under 300 KB) and a 1200 px JPEG social card for every image in `public/posts`, `public/tags` and `public/img` into the git-ignored `public/_img/`, and lists their sizes in `.cache/image-manifest.json`. The markdown renderer points `<img>` at those copies with `srcset`, `sizes`, `width`/`height` and `loading="lazy"` (except the first image), and links to an image (such as `route-full.png`) open the 2000 px copy. Only images whose content changed are encoded again; CI caches `public/_img`. Without the manifest (`next dev` alone) pages fall back to the originals.
+Images in posts need no manual step: `yarn images` (`scripts/optimize-images.ts`, with sharp) writes WebP copies 640, 1280 and 2000 px wide (never wider than the original, re-encoded at lower quality until under 300 KB) and a 1200 px JPEG social card for every image in `public/posts`, `public/tags` and `public/img` into the git-ignored `public/_img/` (plus a 64 px WebP of each ride video poster for the ride map markers), and lists their sizes in `.cache/image-manifest.json`. The markdown renderer points `<img>` at those copies with `srcset`, `sizes`, `width`/`height` and `loading="lazy"` (except the first image), and links to an image (such as `route-full.png`) open the 2000 px copy. Only images whose content changed are encoded again; CI caches `public/_img`. Without the manifest (`next dev` alone) pages fall back to the originals.
 
 Every page carries schema.org JSON-LD built in `libs/structuredData.ts`: `BlogPosting` on posts, `WebSite` and `Person` on the home page, `CollectionPage` on lists, `ImageGallery` on albums and bird pages, and a `BreadcrumbList` everywhere. The builders are typed with `schema-dts`, so `yarn typecheck` rejects properties or values schema.org does not define. `yarn check-structured-data` fails the export when a page lacks the node its type needs, or when an `image` or `primaryImageOfPage` of this site is not a file in `out/`.
 
