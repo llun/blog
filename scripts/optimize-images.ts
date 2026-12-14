@@ -21,9 +21,7 @@ import {
   OPTIMIZED_DIR,
   getManifestPath
 } from '../libs/images'
-import { NETHERLANDS } from '../app/(header)/tags/ride/netherlands'
-import { SINGAPORE } from '../app/(header)/tags/ride/singapore'
-import { SLOVENIA } from '../app/(header)/tags/ride/slovenia'
+import { COUNTRIES_DATA } from '../app/(header)/tags/ride/countries'
 import { MARKER_FILE, MARKER_SIZE } from '../libs/markers'
 
 const PUBLIC_DIR = path.join(process.cwd(), 'public')
@@ -133,13 +131,13 @@ const optimize = async (source: string): Promise<[string, ImageEntry]> => {
 
 // Ride map markers used the full video posters (about 100 KB each, 2.1 MB in
 // all) for a small square: a MARKER_SIZE WebP of each instead, for every
-// poster the ride data lists (a new ride country goes in RIDE_COUNTRIES too).
-// Written again whenever the poster is newer, which in CI (fresh checkout
-// times) is every run: 22 small files.
-const RIDE_COUNTRIES = [NETHERLANDS, SINGAPORE, SLOVENIA]
+// poster the ride countries list. Written again whenever the poster is newer,
+// which in CI (fresh checkout times) is every run: 22 small files.
 const writeMarkers = async () => {
   const posters = new Set(
-    RIDE_COUNTRIES.flatMap(({ youtubes }) => youtubes.map(({ poster }) => poster))
+    Object.values(COUNTRIES_DATA).flatMap(({ youtubes }) =>
+      youtubes.map(({ poster }) => poster)
+    )
   )
   for (const poster of posters) {
     const source = path.join(PUBLIC_DIR, poster)

@@ -44,7 +44,7 @@ jobs:
           path: |
             public/_img
             .cache/image-manifest.json
-          key: images-${{ hashFiles('scripts/optimize-images.ts', 'libs/images.ts', 'public/posts/**', 'public/tags/**/*.png', 'public/tags/**/*.jpg', 'public/img/**') }}
+          key: images-${{ hashFiles('scripts/optimize-images.ts', 'libs/images.ts', 'libs/imageDirs.ts', 'public/posts/**', 'public/tags/**/*.png', 'public/tags/**/*.jpg', 'public/img/**') }}
           restore-keys: images-
 
       - name: Lint
