@@ -5,7 +5,7 @@ My personal website and blog. 👉 https://www.llun.me
 ## Features
 
 - Static site generation with Next.js App Router
-- Dark mode support with system preference detection
+- Dark mode support with system preference detection: one inline script in `<head>` (`components/themeScript.ts`) applies the saved theme before the first paint and runs the theme menu, which is plain markup (`components/ThemeToggle.tsx`), so neither waits for React
 - Markdown-based blog posts with syntax highlighting
 - Interactive maps for cycling activities using Mapbox
 - Strava activity integration for tracking rides
@@ -20,7 +20,6 @@ My personal website and blog. 👉 https://www.llun.me
 - [React 19](https://react.dev/) for UI components
 - [TypeScript 6](https://www.typescriptlang.org/) for type safety
 - [Tailwind CSS 4](https://tailwindcss.com/) for styling
-- [next-themes](https://github.com/pacocoursey/next-themes) for dark mode support
 - [Lucide React](https://lucide.dev/icons/) for icons
 - [Mapbox GL](https://www.mapbox.com/) for interactive maps
 - [Markdown-it](https://github.com/markdown-it/markdown-it) for markdown rendering
@@ -90,6 +89,9 @@ yarn check-structured-data
 # Check that the cut font files still draw every Latin letter the exported pages show that the uncut Noto Sans drew (runs after export)
 yarn check-fonts
 
+# Check that every exported page has the theme script in <head> and that it runs on its own (runs after export)
+yarn check-theme
+
 # Check that each album page and its /photos/<album>.json list agree (runs after export)
 yarn check-photo-lists
 
@@ -136,7 +138,7 @@ Each album is a markdown file in `contents/galleries/` whose front matter names 
 
 Keep the source photo's embedded colour profile (often Display P3) when cropping or resizing; dropping it makes the image look darker or washed out.
 
-An album page carries its first 48 photos. The grid fetches the rest from `/photos/<album>.json` (`/photos/ride-<country>.json` for the ride galleries) when it scrolls past them, and the viewer when it opens. `app/photos/[file]/route.ts` writes those files. `yarn albums` fetches every album once before the export and saves the lists in `.cache/albums/`; the export reads only those files, so a page and its list come from the same fetch. `next dev` and `yarn build` still fetch albums as the pages render.
+An album page carries its first 48 photos. Those whose URLs are in the page (Google Photos albums) fade in as they load, before React starts (`components/photoScript.ts`, inline in the `(header)` layout); iCloud albums get their URLs from `next.llun.dev/api/apple/` once React has started. The grid fetches the rest from `/photos/<album>.json` (`/photos/ride-<country>.json` for the ride galleries) when it scrolls past them, and the viewer when it opens. `app/photos/[file]/route.ts` writes those files. `yarn albums` fetches every album once before the export and saves the lists in `.cache/albums/`; the export reads only those files, so a page and its list come from the same fetch. `next dev` and `yarn build` still fetch albums as the pages render.
 
 `yarn check-photo-lists` fails the export when a page's list is missing, unreadable or holds a different number of photos than the page says; when the page's tiles are not the first photos of its list, in order (it compares the tiles' labels, which name a photo by its caption or alt text, so it cannot tell apart photos that have neither); or when a list with photos belongs to no page, or to more than one. An online export with no album grid at all also fails.
 

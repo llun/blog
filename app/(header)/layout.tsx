@@ -1,5 +1,4 @@
 import { Metadata } from 'next'
-import { ThemeProvider } from 'next-themes'
 import React, { ReactNode } from 'react'
 
 import { getConfig } from '../../libs/blog'
@@ -7,6 +6,7 @@ import { HOME_DESCRIPTION, HOME_TITLE } from '../../libs/seo'
 import Footer from '../../components/Footer'
 import Header from '../../components/Header'
 import { getMetadata } from '../../components/Meta'
+import { ThemeScript } from '../../components/ThemeScript'
 
 import '../fonts/fonts.css'
 import '../../public/css/globals.css'
@@ -39,15 +39,19 @@ const RootLayout = ({ children }: Props) => {
   const { title, url } = getConfig()
 
   return (
+    // The theme script sets a class on <html> before React hydrates it
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Before the first paint: the saved theme and its menu, and album
+            photos shown as they load */}
+        <ThemeScript photos />
+      </head>
       <body>
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <div id="app-root" className="layout-div">
-            <Header title={title} url={url} />
-            <main className="main-container">{children}</main>
-            <Footer />
-          </div>
-        </ThemeProvider>
+        <div id="app-root" className="layout-div">
+          <Header title={title} url={url} />
+          <main className="main-container">{children}</main>
+          <Footer />
+        </div>
       </body>
     </html>
   )

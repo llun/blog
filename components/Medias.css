@@ -53,8 +53,17 @@
     transition: opacity 300ms ease-out;
   }
 
-  .media-image-img-loaded {
+  /* Loaded: from MediaImage's onLoad, or from photoScript.ts before React
+     has hydrated the page */
+  .media-image-img-loaded,
+  .media-image-img[data-loaded] {
     opacity: 1;
+  }
+
+  /* photoScript.ts marks a loaded image before React does: stop the shimmer
+     behind it */
+  .skeleton:has(> .media-image-img[data-loaded])::after {
+    content: none;
   }
 
   /* Loading placeholder with a moving shimmer band, as in activities.next. The
