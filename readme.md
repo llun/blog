@@ -229,7 +229,7 @@ The project has two deployment targets and both are live.
    - HTML and other text assets (and the Atom feeds) with `public, max-age=0, s-maxage=86400, stale-while-revalidate=604800`: CloudFront keeps them a day and serves a stale copy while it refetches, browsers revalidate every time, and the invalidation below makes new posts show at once
    - Content-hashed build output under `_next/static/` with a one-year immutable cache - the filename changes whenever the bytes do
    - Images (jpg, jpeg, png, webp, avif, ico) with a 7-day cache
-   - Atom feeds (`feeds/main`, `feeds/atom.xml`) with an `application/atom+xml` content-type
+   - Atom feeds (`feeds/main`, `feeds/atom.xml`) with an `application/xml` content-type, which CloudFront compresses (`application/atom+xml` isn't on its list); the pages still link the feed as `application/atom+xml`
    - Then an empty object with a website redirect at every page folder without its slash (`posts/x` -> `/posts/x/`, listed by `scripts/list-page-dirs.mjs`), so the S3 website origin answers slashless URLs with a 301 instead of its default 302
 3. **CDN Invalidation**: CloudFront cache invalidation for immediate updates, then a check that prints the home page's TTFB and cache headers
 4. **IndexNow**: `scripts/indexnow.mjs` compares the new `sitemap.xml` with the one that was live before the deploy and submits the new or changed URLs (by `<lastmod>`) to `https://api.indexnow.org`. The key is `public/<key>.txt`; a post edited after publishing should set `updated:` in its front matter so its lastmod moves

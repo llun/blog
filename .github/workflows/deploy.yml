@@ -150,7 +150,10 @@ jobs:
             --include '*.ico' &
           PID2=$!
 
-          # Atom feeds with proper content-type for feed readers
+          # Atom feeds as application/xml: CloudFront compresses only the
+          # content types on its list, which has application/xml but not
+          # application/atom+xml, and feed readers read either as Atom. The
+          # pages still announce the feed as application/atom+xml.
           echo "📡 [4/4] Uploading Atom feeds..."
           aws s3 sync out/ s3://${{ secrets.AWS_S3_BUCKET }}/ \
             --acl public-read \
@@ -159,7 +162,7 @@ jobs:
             --include 'feeds/main' \
             --include 'feeds/atom.xml' \
             --cache-control "$HTML_CACHE_CONTROL" \
-            --content-type 'application/atom+xml' &
+            --content-type 'application/xml' &
           PID3=$!
 
           # Wait for all uploads to complete
