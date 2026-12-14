@@ -21,6 +21,8 @@ import {
   OPTIMIZED_DIR,
   getManifestPath
 } from '../libs/images'
+import { COUNTRIES_DATA } from '../app/(header)/tags/ride/countries'
+import { MARKER_FILE, MARKER_SIZE } from '../libs/markers'
 
 const PUBLIC_DIR = path.join(process.cwd(), 'public')
 const OUTPUT_DIR = path.join(PUBLIC_DIR, OPTIMIZED_DIR)
@@ -127,6 +129,36 @@ const optimize = async (source: string): Promise<[string, ImageEntry]> => {
   ]
 }
 
+// Ride map markers used the full video posters (about 100 KB each, 2.1 MB in
+// all) for a small square: a MARKER_SIZE WebP of each instead, for every
+// poster the ride countries list. Written again whenever the poster is newer,
+// which in CI (fresh checkout times) is every run: 22 small files.
+const writeMarkers = async () => {
+  const posters = new Set(
+    Object.values(COUNTRIES_DATA).flatMap(({ youtubes }) =>
+      youtubes.map(({ poster }) => poster)
+    )
+  )
+  for (const poster of posters) {
+    const source = path.join(PUBLIC_DIR, poster)
+    if (!fs.existsSync(source)) {
+      throw new Error(`optimize-images: ride video poster ${poster} is missing`)
+    }
+    const output = path.join(OUTPUT_DIR, poster, MARKER_FILE)
+    if (
+      fs.existsSync(output) &&
+      fs.statSync(output).mtimeMs >= fs.statSync(source).mtimeMs
+    ) {
+      continue
+    }
+    fs.mkdirSync(path.dirname(output), { recursive: true })
+    await sharp(source)
+      .resize(MARKER_SIZE, MARKER_SIZE, { fit: 'cover' })
+      .webp({ quality: 75 })
+      .toFile(output)
+  }
+}
+
 const main = async () => {
   const sources = IMAGE_SOURCE_DIRS.flatMap((dir) =>
     walk(path.join(PUBLIC_DIR, dir))
@@ -156,6 +188,8 @@ const main = async () => {
   const sorted = Object.fromEntries(
     Object.entries(manifest).sort(([a], [b]) => a.localeCompare(b))
   )
+  await writeMarkers()
+
   fs.mkdirSync(path.dirname(getManifestPath()), { recursive: true })
   fs.writeFileSync(getManifestPath(), JSON.stringify(sorted, null, 2) + '\n')
   console.log(`optimize-images: ${sources.length} images ready in /_img`)

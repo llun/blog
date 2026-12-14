@@ -8,7 +8,7 @@
     "build": "yarn images && yarn feeds && next build --turbopack",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit",
-    "export": "yarn check-translations && yarn images && yarn feeds && BLOG_EXPORT=1 next build --turbopack && yarn check-links && yarn check-structured-data && yarn check-gallery",
+    "export": "yarn check-translations && yarn images && yarn feeds && BLOG_EXPORT=1 next build --turbopack && yarn check-links && yarn check-structured-data && yarn check-fonts && yarn check-gallery",
     "feeds": "yarn ride:exec scripts/generate-feeds.ts",
     "optimize-images": "tsx scripts/gallery-copies.ts",
     "ride:exec": "tsx",
@@ -18,6 +18,7 @@
     "check-links": "node scripts/check-links.check.mjs && node scripts/check-links.mjs",
     "images": "tsx scripts/optimize-images.ts",
     "check-structured-data": "node scripts/check-structured-data.check.mjs && node scripts/check-structured-data.mjs",
+    "check-fonts": "node scripts/check-fonts.check.mjs && node scripts/check-fonts.mjs",
     "check-gallery": "tsx scripts/gallery-copies.check.ts && tsx scripts/gallery-copies.ts --check",
     "check-translations": "tsx scripts/translations.check.ts && tsx scripts/translations.ts --check",
     "translations:status": "tsx scripts/translations.ts"

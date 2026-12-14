@@ -6,6 +6,7 @@ import { useTheme } from 'next-themes'
 import React, { FC, useEffect, useRef, useState } from 'react'
 
 import { MAPBOX_PUBLIC_KEY } from '@/libs/config'
+import { MARKER_SIZE, getMarkerUrl } from '../libs/markers'
 
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { YoutubeVideo } from './RideVideos'
@@ -109,7 +110,16 @@ const RideMap: FC<Props> = ({
         item.className = 'ride-map-marker-item'
 
         const image = document.createElement('img')
-        image.src = video.poster
+        // The small copy from scripts/optimize-images.ts, not the full poster,
+        // which stays the fallback (next dev without yarn images)
+        image.src = getMarkerUrl(video.poster)
+        image.onerror = () => {
+          image.onerror = null
+          image.src = video.poster
+        }
+        image.width = MARKER_SIZE
+        image.height = MARKER_SIZE
+        image.decoding = 'async'
         image.className = 'ride-map-marker-image'
         item.appendChild(image)
         container.appendChild(item)

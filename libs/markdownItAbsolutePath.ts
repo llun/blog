@@ -48,6 +48,7 @@ const MarkdownItAbsolutePath = (md: MarkdownIt, opt?: AbsolutePathConfig) => {
       if (typeof source !== 'string') return
       // Only the first image can be in view when the page opens
       imageToken.attrSet('loading', index === 0 ? 'eager' : 'lazy')
+      if (index === 0) imageToken.attrSet('fetchpriority', 'high')
       imageToken.attrSet('decoding', 'async')
       if (!isRelativePath(source)) return
 

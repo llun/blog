@@ -21,26 +21,32 @@ interface Props {
   basePath?: string
   // h3 when the list sits under its own h2, e.g. "More birds"
   headingLevel?: 2 | 3
+  // Cards at the top of the page load at once (the first row of three)
+  eager?: number
 }
 
 const AlbumList = ({
   albums,
   basePath = '/gallery',
-  headingLevel = 2
+  headingLevel = 2,
+  eager = 0
 }: Props) => {
   const Heading = headingLevel === 3 ? 'h3' : 'h2'
   return (
     <div className="gallery-list">
       {albums.map(
-        ({
-          name,
-          image,
-          description,
-          title,
-          timestamp,
-          scientificName,
-          section
-        }) => {
+        (
+          {
+            name,
+            image,
+            description,
+            title,
+            timestamp,
+            scientificName,
+            section
+          },
+          index
+        ) => {
           if (!isSafeSegment(name) || !SAFE_IMAGE_FILE.test(image)) {
             return null
           }
@@ -51,6 +57,7 @@ const AlbumList = ({
             <Link
               key={name}
               href={`${basePath}/${name}/`}
+              prefetch={false}
               className="gallery-card"
             >
               <picture>
@@ -65,7 +72,8 @@ const AlbumList = ({
                   alt={
                     section === 'birds' ? `Drawing of ${title}` : description
                   }
-                  loading="lazy"
+                  loading={index < eager ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 && eager > 0 ? 'high' : undefined}
                   decoding="async"
                 />
               </picture>

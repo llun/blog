@@ -19,6 +19,7 @@ import React, {
 import { createPortal } from 'react-dom'
 import { Media, getDescription } from '../libs/apple/media'
 import { Video720p } from '../libs/apple/webstream'
+import { StripSizes, thumbnailSrcSet } from '../libs/google/sizes'
 
 import { MediaImage, getLargeUrl, getThumbnailUrl } from './MediaImage'
 
@@ -384,6 +385,12 @@ const MediaViewer: FC<Props> = ({
             >
               <MediaImage
                 src={getThumbnailUrl(media)}
+                srcSet={thumbnailSrcSet(
+                  getThumbnailUrl(media),
+                  media.width,
+                  media.height
+                )}
+                sizes={StripSizes}
                 alt=""
                 className="media-viewer-thumbnail-image"
                 onError={() => refresh(index)}

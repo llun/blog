@@ -4,6 +4,11 @@ import cn from 'classnames'
 import { VideoIcon } from 'lucide-react'
 import React, { FC, useEffect, useRef, useState } from 'react'
 import { Media, getDescription } from '../libs/apple/media'
+import {
+  TileSizes,
+  WideTileSizes,
+  thumbnailSrcSet
+} from '../libs/google/sizes'
 
 import { MediaImage, getThumbnailUrl } from './MediaImage'
 import MediaViewer from './MediaViewer'
@@ -86,6 +91,12 @@ const Medias: FC<Props> = ({ partition, token, medias, className }) => {
         >
           <MediaImage
             src={getThumbnailUrl(media)}
+            srcSet={thumbnailSrcSet(
+              getThumbnailUrl(media),
+              media.width,
+              media.height
+            )}
+            sizes={index % 13 === 0 ? WideTileSizes : TileSizes}
             alt=""
             className="ride-medias-tile"
             onError={() => refresh(index)}

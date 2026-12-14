@@ -24,6 +24,7 @@ const RideNav: FC<Props> = ({ current, className }) => (
   <nav className={cn('ride-nav', className)} aria-label="Rides">
     <span className={cn('ride-key', { 'ride-key-current': !current })}>
       <Link
+        prefetch={false}
         href="/tags/ride/"
         className="ride-key-part"
         aria-current={!current ? 'page' : undefined}
@@ -39,6 +40,7 @@ const RideNav: FC<Props> = ({ current, className }) => (
       return (
         <span key={country.slug} className="ride-key">
           <Link
+            prefetch={false}
             href={`/tags/ride/${country.slug}/`}
             className={cn('ride-key-part', { 'ride-key-current': onMap })}
             aria-current={onMap ? 'page' : undefined}
@@ -49,6 +51,7 @@ const RideNav: FC<Props> = ({ current, className }) => (
             <span className="hidden sm:inline">{country.name}</span>
           </Link>
           <Link
+            prefetch={false}
             href={`/tags/ride/${country.slug}/gallery/`}
             className={cn('ride-key-part ride-key-photos', {
               'ride-key-current': onPhotos

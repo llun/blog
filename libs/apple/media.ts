@@ -74,15 +74,19 @@ export function getMediaList(stream: Stream): Media[] {
   })
 }
 
+// Signs iCloud photo URLs for the browser (next.llun.dev/api/apple/)
+export const PhotoApiHost = (
+  process.env.NEXT_PUBLIC_API_HOST ?? 'https://next.llun.dev'
+).replace(/\/+$/, '')
+
 export async function proxyAssetsUrl(
   partition: number,
   token: string,
   medias: Media[]
 ): Promise<Assets | null> {
-  const apiHost = process.env.NEXT_PUBLIC_API_HOST ?? 'https://next.llun.dev'
   const url =
     process.env.NODE_ENV === 'production'
-      ? `${apiHost.replace(/\/+$/, '')}/api/apple/`
+      ? `${PhotoApiHost}/api/apple/`
       : `http://${globalThis.location.host}/api/apple/`
   const body: AssetsRequest = {
     partition,

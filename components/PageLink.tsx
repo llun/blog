@@ -12,7 +12,9 @@ const PageLink = ({ href, ...props }: Props) => {
   if (href.endsWith('/') && lastSegment.includes('.')) {
     return <a href={href} {...props} />
   }
-  return <Link href={href} {...props} />
+  // No prefetch (in view or on hover): lists of posts and albums would
+  // download every linked page in the background
+  return <Link href={href} prefetch={false} {...props} />
 }
 
 export default PageLink

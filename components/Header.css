@@ -13,6 +13,7 @@
 
   .logo-text {
     @apply text-lg font-medium leading-none;
+    font-family: var(--font-logo), var(--font-sans);
   }
 
   .nav-container {

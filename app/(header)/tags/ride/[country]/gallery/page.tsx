@@ -6,6 +6,7 @@ import React from 'react'
 import Medias from '../../../../../../components/Medias'
 import RideStats from '../../../../../../components/RideStats'
 import PageHead from '../../../../../../components/PageHead'
+import { preconnectPhotos } from '../../../../../../components/preconnectPhotos'
 import RideNav from '../../../../../../components/RideNav'
 import { getMediaList } from '../../../../../../libs/apple/media'
 import { fetchStream } from '../../../../../../libs/apple/webstream'
@@ -52,6 +53,7 @@ const RideGallery = async ({ params }: Props) => {
         )
       : []
   )
+  if (medias.length) preconnectPhotos(galleryToken)
 
   return (
     <>

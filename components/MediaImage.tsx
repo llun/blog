@@ -25,6 +25,9 @@ export const getLargeUrl = (media: Media) => {
 
 interface Props {
   src?: string
+  // Smaller copies to pick from by tile size (Google Photos thumbnails)
+  srcSet?: string
+  sizes?: string
   alt: string
   className?: string
   imageClassName?: string
@@ -46,6 +49,8 @@ export const MediaImage: FC<Props> = ({ src, ...props }) => (
 
 const LoadingImage: FC<Props> = ({
   src,
+  srcSet,
+  sizes,
   alt,
   className,
   imageClassName,
@@ -71,6 +76,8 @@ const LoadingImage: FC<Props> = ({
             }
           }}
           src={src}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes : undefined}
           alt={alt}
           width={width}
           height={height}

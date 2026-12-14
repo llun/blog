@@ -44,6 +44,7 @@ import {
 } from '../libs/config'
 import { getAlbum, getAllAlbums, getMediaInfoFile } from '../libs/gallery'
 import { isGooglePhotosToken } from '../libs/google/photos'
+import { googlePhotosBaseUrl } from '../libs/google/sizes'
 
 const Root = process.cwd()
 const CacheDir = path.join(Root, '.cache', 'gallery-meta')
@@ -297,7 +298,7 @@ const fillUrls = async (album: Loaded, medias: Media[]) => {
 const getUrl = (album: Loaded, media: Media, size: 'small' | 'large') => {
   const [first, second] = Object.values(media.derivatives)
   if (isGooglePhotosToken(album.token)) {
-    const base = first.url?.replace(/=w\d+-h\d+$/, '')
+    const base = first.url && googlePhotosBaseUrl(first.url)
     // =d is the file as uploaded, the only copy that keeps its EXIF
     return size === 'small' ? `${base}=d` : `${base}=w${TileSize}-h${TileSize}`
   }

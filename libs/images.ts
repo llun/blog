@@ -15,8 +15,7 @@ export const IMAGE_SOURCE_DIRS = ['posts', 'tags', 'img']
 export const IMAGE_WIDTHS = [640, 1280, 2000]
 // Social cards are a JPEG, the format every Open Graph reader accepts
 export const OG_IMAGE_WIDTH = 1200
-// Generated copies live here, at /_img/<source path>/<width>.webp
-export const OPTIMIZED_DIR = '_img'
+export { OPTIMIZED_DIR } from './imageDirs'
 export const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp)$/i
 
 export interface ImageVariant {
