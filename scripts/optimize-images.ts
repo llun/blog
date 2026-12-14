@@ -128,8 +128,10 @@ const optimize = async (source: string): Promise<[string, ImageEntry]> => {
   ]
 }
 
-// Ride map markers are 32 px, but used the full video posters (about 100 KB
-// each, 1.7 MB on the Netherlands map): a 64 px square WebP for each instead
+// Ride map markers used the full video posters (about 100 KB each, 1.7 MB on
+// the Netherlands map) for a small square: a MARKER_SIZE WebP of each instead.
+// Written again whenever the poster is newer, which in CI (fresh checkout
+// times) is every run: 22 small files.
 const MARKER_SOURCES = path.join(PUBLIC_DIR, 'tags', 'ride', 'youtube')
 const writeMarkers = async () => {
   for (const source of walk(MARKER_SOURCES)) {

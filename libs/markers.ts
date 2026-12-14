@@ -1,9 +1,12 @@
-// Ride map markers are 32 px squares: scripts/optimize-images.ts writes a
-// 64 px WebP of each video poster next to its other copies in /_img (see
-// OPTIMIZED_DIR in libs/images.ts, which can't be imported here: it reads the
-// file system and this runs in the browser).
-export const MARKER_SIZE = 64
-export const MARKER_FILE = 'marker.webp'
+import { OPTIMIZED_DIR } from './imageDirs'
+
+// Ride map markers show each video's poster in a 28 px square that the map
+// scales up to 2.6 times as it zooms in (getMarkerScale in RideMap.tsx), so
+// about 73 px at the closest zoom: 160 px keeps them sharp on 2x screens.
+// scripts/optimize-images.ts writes the copies; the size is in the file name,
+// so a new size never reuses an old copy.
+export const MARKER_SIZE = 160
+export const MARKER_FILE = `marker-${MARKER_SIZE}.webp`
 
 export const getMarkerUrl = (poster: string) =>
-  `/_img${poster}/${MARKER_FILE}`
+  `/${OPTIMIZED_DIR}${poster}/${MARKER_FILE}`
