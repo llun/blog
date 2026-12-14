@@ -1,4 +1,5 @@
 import type { Media } from '../apple/media'
+import { ImageHost, LargeSize, ThumbnailSize } from './sizes'
 
 /**
  * Google Photos shared albums (links like
@@ -18,9 +19,6 @@ import type { Media } from '../apple/media'
  */
 
 const GooglePhotosTokenPattern = /^(AF1Qip[\w-]{20,})\?key=([\w-]{10,})$/
-const ImageHost = 'https://lh3.googleusercontent.com/'
-const ThumbnailSize = '=w800-h800'
-const LargeSize = '=w2400-h2400'
 const PageRpc = 'snAcKc'
 const MaxPages = 50
 const Headers = { 'User-Agent': 'Mozilla/5.0' }

@@ -21,6 +21,7 @@ import { Media, getDescription } from '../libs/apple/media'
 import { Video720p } from '../libs/apple/webstream'
 
 import { MediaImage, getLargeUrl, getThumbnailUrl } from './MediaImage'
+import { StripSizes, thumbnailSrcSet } from '../libs/google/sizes'
 
 // The full-screen viewer, ported from activities.next's MediasModal: a
 // three-panel track (previous, current, next) that follows a swipe, arrow
@@ -384,6 +385,12 @@ const MediaViewer: FC<Props> = ({
             >
               <MediaImage
                 src={getThumbnailUrl(media)}
+                srcSet={thumbnailSrcSet(
+                  getThumbnailUrl(media),
+                  media.width,
+                  media.height
+                )}
+                sizes={StripSizes}
                 alt=""
                 className="media-viewer-thumbnail-image"
                 onError={() => refresh(index)}
