@@ -18,6 +18,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
 
+import { withoutElements } from './html.mjs'
+
 const outDir = path.resolve(process.argv[2] ?? 'out')
 
 const walk = (dir) =>
@@ -100,9 +102,7 @@ class FakeElement {
 
 // The menu's markup from a page, checked against what the script expects
 const readMenu = (html) => {
-  const body = html
-    .slice(html.indexOf('<body'))
-    .replace(/<script\b[\s\S]*?<\/script>/g, '')
+  const body = withoutElements(html.slice(html.indexOf('<body')), ['script'])
   const tags = (name) =>
     [...body.matchAll(new RegExp(`<\\w+\\b[^>]*\\s${name}\\b[^>]*>`, 'g'))].map(
       ([tag]) => attributesOf(tag)
