@@ -3,6 +3,7 @@ title: '2026'
 description: '2026 year in review'
 translated: '2026-12-12'
 translatedWith: Gemini 4 Carbon
+translator: machine-reviewed
 ---
 
 Like every year when I write a year-end post, I'm writing it a bit earlier this year because otherwise I probably wouldn't get to write it. Compared to last year, which I already thought was fast and busy, this year was much faster and busier, even with agents helping. Still, I'm a little glad I made it through to the end of the year without being affected too much, even though the number of my vacation days got cut (turned into money instead). However, if next year is still as bad as this year, I've already prepared to change quite a few things.
