@@ -161,12 +161,12 @@ try {
   )
 
   // hreflang links: each version names the same set, itself included
-  const withHead = (file, links, extra = '') => {
+  const withHead = (file, links, extra = '', lang) => {
     const full = path.join(out, file)
     const html = fs.readFileSync(full, 'utf8')
     fs.writeFileSync(
       full,
-      `<head>${extra}${links
+      `<html lang="${lang}"><head>${extra}${links
         .map(
           ([lang, href]) =>
             `<link rel="alternate" hrefLang="${lang}" href="${site}${href}"/>`
@@ -179,12 +179,17 @@ try {
     ['en', '/posts/a/en/'],
     ['x-default', '/posts/a/']
   ]
-  const hreflang = (originalLinks, translationLinks, extra) => {
+  const hreflang = (
+    originalLinks,
+    translationLinks,
+    extra,
+    originalLang = 'th'
+  ) => {
     check(here)
     write('posts/a/index.html', [posting('/posts/a/', toTranslation)])
     write('posts/a/en/index.html', [posting('/posts/a/en/', toOriginal)])
-    withHead('posts/a/index.html', originalLinks)
-    withHead('posts/a/en/index.html', translationLinks, extra)
+    withHead('posts/a/index.html', originalLinks, '', originalLang)
+    withHead('posts/a/en/index.html', translationLinks, extra, 'en')
     const result = run()
     fs.rmSync(path.join(out, 'posts'), { recursive: true })
     return result
@@ -213,6 +218,13 @@ try {
       set,
       '<meta name="robots" content="noindex, follow"/>'
     ).output.includes('/posts/a/en: noindex page has hreflang links')
+  )
+
+  // A Thai original whose <html lang> still says English
+  assert.ok(
+    hreflang(set, set, '', 'en').output.includes(
+      '/posts/a: html lang en differs from its hreflang th'
+    )
   )
 
   // No image anywhere: only the album page is left, and it need not name one

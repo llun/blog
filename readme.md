@@ -212,6 +212,7 @@ This project uses ESLint and Prettier for code formatting and quality.
 - `app/` - Next.js 16 App Router pages and layouts
   - `(header)/` - Pages with header layout
   - `(noheader)/` - Pages without header layout
+  - `(post)/` - Posts, each with its own root layout so `<html lang>` is the post's language and matches its hreflang code
   - `api/` - API routes. `api/apple/` proxies iCloud shared album asset URLs. It is not part of the static export - `yarn export` sets `output: 'export'`, which drops route handlers that answer each request - and is served by the Vercel deployment instead, so it is live code even though it never appears in `out/`.
   - `photos/[file]/` - writes each album's whole photo list as a static `/photos/<album>.json` in the export (see Gallery).
 - `components/` - React components
