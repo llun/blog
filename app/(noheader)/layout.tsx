@@ -1,10 +1,7 @@
 import React, { ReactNode } from 'react'
 
-import {
-  RootDocument,
-  rootMetadata,
-  rootViewport
-} from '../../components/RootDocument'
+import { ThemeScript } from '../../components/ThemeScript'
+import { rootMetadata, rootViewport } from '../../libs/rootLayout'
 
 import '../fonts/fonts.css'
 import '../../public/css/globals.css'
@@ -17,10 +14,19 @@ interface Props {
   children: ReactNode
 }
 
-// The post list is in English; posts have their own root layout, in
-// app/(post), so that <html lang> can follow each post's language
-const RootLayout = ({ children }: Props) => (
-  <RootDocument lang="en">{children}</RootDocument>
-)
+// The post list is in English. Posts have their own root layout, in
+// app/(post), so that <html lang> can follow each post's language.
+const RootLayout = ({ children }: Props) => {
+  return (
+    // The theme script sets a class on <html> before React hydrates it
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Before the first paint: the saved theme and its menu */}
+        <ThemeScript />
+      </head>
+      <body>{children}</body>
+    </html>
+  )
+}
 
 export default RootLayout
