@@ -75,6 +75,7 @@ const postings = new Map()
 const hreflangs = new Map()
 const HREFLANG =
   /<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhrefLang="([^"]+)")(?=[^>]*\bhref="([^"]+)")[^>]*>/gi
+const HTML_LANG = /<html\b[^>]*\blang="([^"]+)"/i
 const sitePath = (url) =>
   new URL(url, SITE_ORIGINS[0]).pathname.replace(/\/$/, '') || '/'
 const pages = walk(outDir).filter(
@@ -100,6 +101,16 @@ for (const file of pages) {
   if (links.length > 0) {
     if (/<meta name="robots" content="noindex/i.test(head)) {
       problems.push(`${pagePath}: noindex page has hreflang links`)
+    }
+    // The page's own hreflang code is its <html lang>; search engines flag a
+    // page that declares two languages
+    const htmlLang = HTML_LANG.exec(html)?.[1]
+    for (const [lang, target] of links) {
+      if (lang !== 'x-default' && target === pagePath && lang !== htmlLang) {
+        problems.push(
+          `${pagePath}: html lang ${htmlLang ?? '(none)'} differs from its hreflang ${lang}`
+        )
+      }
     }
     hreflangs.set(pagePath, new Map(links))
   }

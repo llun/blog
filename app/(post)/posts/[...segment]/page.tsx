@@ -1,4 +1,3 @@
-import _ from 'lodash'
 import { Metadata } from 'next'
 import React, { use } from 'react'
 import Link from 'next/link'
@@ -20,7 +19,6 @@ import {
   Post,
   getAllPosts,
   getConfig,
-  getPostVersion,
   versionFor
 } from '../../../../libs/blog'
 import { LANGUAGES, translatedFromLabel } from '../../../../libs/i18n'
@@ -44,17 +42,8 @@ import {
   socialImage,
   toIsoDate
 } from '../../../../libs/seo'
-import { getTextLang, isSinglePathSegment } from '../../../../libs/utils'
-
-const getPost = _.memoize(
-  (segment: string[]) => {
-    if (!segment.every(isSinglePathSegment)) {
-      return null
-    }
-    return getPostVersion(segment, true)
-  },
-  (segment: string[]) => JSON.stringify(segment)
-)
+import { getTextLang } from '../../../../libs/utils'
+import { getPost } from './getPost'
 
 // Only the originals and translations listed below exist; /posts/<id>/en/ on
 // an English original, or any other path, is a 404 in development too
@@ -199,7 +188,9 @@ const PostPage = ({ params }: Props) => {
   const linkTo = (other: Post) =>
     versionFor(other, post.translation ? lang : undefined)
   return (
-    <main className="main-container">
+    // <html lang> is the post's language (layout.tsx); the page around the
+    // post is English, and the post's own parts carry their language
+    <main className="main-container" lang="en">
       <JsonLd
         data={graph(
           blogPosting(seo.url, post, seo.description, seo.image),
